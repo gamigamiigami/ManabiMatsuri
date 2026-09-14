@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>錠前の間 — 雪の降る放課後、残された鍵</title>
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body>
+
+<main class="stage">
+  <div class="head">
+    <a class="head__back" data-nav href="index.html">‹ 表紙</a>
+    <div class="head__title h2">錠前の間</div>
+    <div class="head__tools"><button type="button" class="icon-btn" data-sound></button></div>
+  </div>
+
+  <div class="box-stage">
+    <div id="box"></div>
+    <div class="box-stage__count" id="count"></div>
+  </div>
+
+  <ul class="locks" id="locks"></ul>
+
+  <div id="gate" style="margin-top:22px"></div>
+
+  <details class="howto">
+    <summary>あそびかた</summary>
+    <ul>
+      <li>錠前をひとつ選ぶと、その謎が開く。</li>
+      <li>答えは画面の中のかな盤で入れる。打ち慣れた人は「キーボードで打つ」から。</li>
+      <li>ヒントは三段。前を開くまで、次は開かない。</li>
+      <li>解けると鍵が一本手に入る。柄には字が一つ刻まれている。</li>
+      <li>五本そろえたら、机の上の箱へ戻る。</li>
+    </ul>
+  </details>
+
+  <div id="debug"></div>
+
+  <div class="foot">Five Locks</div>
+</main>
+
+<script type="module">
+import { CONFIG } from "./js/config.js";
+import { PUZZLES, TOTAL } from "./js/puzzles.js";
+import * as store from "./js/store.js";
+import { boot, esc } from "./js/ui.js";
+import { boxSvg, lockSvg, keySvg } from "./js/motif.js";
+
+store.begin();
+
+const solved = store.solvedCount();
+// 蓋は、最後の言葉をかけるまで閉じたまま
+document.getElementById("box").innerHTML = boxSvg(solved, TOTAL, { lidOpen: store.isCleared() });
+document.getElementById("count").innerHTML =
+  `鍵 <b>${solved}</b> ／ ${TOTAL}`;
+
+/* --- 錠前の一覧 -------------------------------------------------------
+   解けたものは真鍮の色になり、刻まれた字が読めるようになる。
+   まだのものは、鍵の形は見えず、錠前の印だけ。 */
+document.getElementById("locks").innerHTML = PUZZLES.map((p) => {
+  const open = store.isSolved(p.id);
+  return `
+  <li>
+    <a class="lock ${open ? "is-open" : ""}" data-nav href="puzzle.html?q=${encodeURIComponent(p.id)}">
+      <span class="lock__no">${esc(p.no)}</span>
+      <span class="lock__body">
+        <span class="lock__name">${esc(p.title)}</span>
+        <span class="lock__state">${open ? "unlocked" : "locked"}</span>
+      </span>
+      <span class="lock__mark">
+        ${open ? `<span class="lock__kana">${esc(p.keyKana)}</span>` : lockSvg(false)}
+      </span>
+    </a>
+  </li>`;
+}).join("");
+
+/* --- 箱へ進む戸 ------------------------------------------------------- */
+const gate = document.getElementById("gate");
+if (store.isCleared()) {
+  gate.innerHTML = `
+    <a class="btn btn--lamp" data-nav href="clear.html">結びをもう一度</a>
+    <a class="btn btn--quiet" data-nav href="final.html" style="margin-top:10px">箱をもう一度ながめる</a>`;
+} else if (solved >= TOTAL) {
+  gate.innerHTML = `
+    <p class="text--soft center" style="margin-bottom:12px">五本そろった。机の上の箱へ戻ろう。</p>
+    <a class="btn btn--lamp" data-nav href="final.html">箱の前に立つ</a>`;
+} else {
+  gate.innerHTML = `
+    <p class="text--soft center">
+      あと <span class="amber">${TOTAL - solved}</span> 本。<br>
+      錠前を選ぶと、その謎が開く。
+    </p>`;
+}
+
+/* --- 開発用の抜け道 ---------------------------------------------------
+   本番では config.js の DEBUG_ENABLED を false にする。
+   端末の記録を書き換えるだけなので、誰かに影響することはない。 */
+const debugOn = CONFIG.DEBUG_ENABLED &&
+  new URLSearchParams(location.search).get("debug") === "1";
+if (debugOn) {
+  const d = document.getElementById("debug");
+  d.innerHTML = `
+    <hr class="rule" style="margin:26px 0 16px">
+    <p class="label">Debug</p>
+    <div class="btn-row" style="margin-top:10px">
+      <button type="button" class="btn btn--quiet" data-d="all">鍵を五本そろえる</button>
+      <button type="button" class="btn btn--quiet" data-d="none">記録を消す</button>
+    </div>`;
+  d.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-d]");
+    if (!k) return;
+    if (k.dataset.d === "all") PUZZLES.forEach((p) => store.solve(p.id));
+    else store.reset();
+    location.reload();
+  });
+}
+
+boot();
+</script>
+</body>
+</html>

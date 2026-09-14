@@ -1,0 +1,414 @@
+/* ========================================================================
+   雪の降る放課後、残された鍵 — base.css
+   土台（配色トークン／リセット／文字組／題字／ボタン／板・枠／雪と霜）。
+   画面ごとの飾りは scene.css に置く。ここは全画面で使うものだけ。
+
+   ■ 見た目の決まりごと（元絵から取った約束）
+   ・光は「窓の向こうの夕日」から来る。暖色は上（奥）、手前へ行くほど
+     冷えて紺に沈む。だから面の明るさは上→下で必ず落とす。
+   ・文字は雪の色（純白ではなく、下へ行くほど青みを帯びた白）。
+     題字は面で光らせ、影は filter: drop-shadow で落とす
+     （text-shadow は背景切り抜き文字だと輪郭が濁るので使わない）。
+   ・飾りは雪の結晶と唐草の一本線だけ。色数を増やさない。
+   ======================================================================== */
+
+/* ---------------------------------------------------------------------
+   トークン
+   --------------------------------------------------------------------- */
+:root {
+  /* 夜（教室の影） */
+  --night-950: #05080c;
+  --night-900: #0a0f15;
+  --night-800: #111922;
+  --night-700: #1a2531;
+  --night-600: #24323f;
+
+  /* 雪（文字色。下へ行くほど青い） */
+  --snow-050: #ffffff;
+  --snow-100: #f2f7fc;
+  --snow-200: #dfe9f4;
+  --snow-300: #c2d3e5;
+  --snow-400: #9db2c8;
+  --snow-500: #7a8ea6;
+  --snow-600: #5b6b7f;
+
+  /* 夕日（窓の向こう） */
+  --amber-200: #ffe6bd;
+  --amber-300: #ffd49a;
+  --amber-400: #f0b273;
+  --amber-500: #d9914a;
+  --amber-700: #8c5a28;
+
+  /* 箱のリボン（差し色。使うのは「ここぞ」の一点だけ） */
+  --ribbon-400: #c25a74;
+  --ribbon-500: #9b2f4b;
+  --ribbon-700: #6d1e33;
+
+  /* 鍵の真鍮 */
+  --brass-300: #e7c98a;
+  --brass-500: #c2a05c;
+  --brass-700: #8a6f35;
+
+  /* 書体 */
+  --font-title: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  --font-body:  'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  --font-latin: 'Cormorant Garamond', 'Times New Roman', serif;
+
+  /* 文字の大きさ（題字÷本文がおよそ3倍、見出し÷本文がおよそ1.8倍） */
+  --fs-title: clamp(24px, 7.1vw, 40px);
+  --fs-h1: 27px;
+  --fs-h2: 19px;
+  --fs-body: 15px;
+  --fs-small: 12.5px;
+  --fs-label: 11px;
+
+  /* 面の幅（386px の実機を基準に、手に持ったときの一枚として組む） */
+  --col: 430px;
+
+  /* 紙と霜の粒。1枚だけ作って使い回す */
+  --grain: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3"/></filter><rect width="180" height="180" filter="url(%23g)" opacity="0.36"/></svg>');
+  --frost: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="4" seed="7"/><feColorMatrix type="saturate" values="0"/></filter><rect width="320" height="320" filter="url(%23f)" opacity="0.5"/></svg>');
+
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------------
+   リセット
+   --------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100svh;
+  background: var(--night-950);
+  color: var(--snow-300);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 2;
+  letter-spacing: .055em;
+  overflow-x: hidden;
+  /* iOS で本文が明朝に落ちないよう、合成太字は使わせない */
+  -webkit-font-smoothing: antialiased;
+}
+img, svg, canvas { display: block; max-width: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4, p, dl, dd, figure { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+/* 著者側で display を指定した要素は、UA の [hidden]{display:none} に勝ってしまう。
+   こちらで一度だけ強く伏せておく（kana.js の入力欄の出し入れがこれに頼る）。 */
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--amber-300);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* 読み上げ専用 */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------------------------------------------------------------------
+   背景（教室・霜・暗がり）
+   固定の一枚絵の上に、夕日の滲みと周辺減光を重ねる。
+   本文は .stage の上（z-index 2）に置く。
+   --------------------------------------------------------------------- */
+.bg {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(5,8,12,.22) 0%, rgba(5,8,12,.34) 34%, rgba(5,8,12,.86) 74%, rgba(4,6,10,.97) 100%),
+    url('../images/classroom.jpg') center 38% / cover no-repeat,
+    var(--night-950);
+  filter: saturate(1.04) contrast(1.06) brightness(.94);
+}
+/* 窓から差す暖かい滲み */
+.bg::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 36% at 52% 26%, rgba(255,190,112,.26), transparent 72%),
+    radial-gradient(ellipse 120% 60% at 50% 120%, rgba(4,7,11,.92), transparent 62%);
+  mix-blend-mode: screen;
+}
+/* 内側の画面では絵を沈めて、文字を主役に戻す */
+body.dim .bg { filter: saturate(.5) brightness(.3) blur(3px); }
+/* 絵の明暗の差が残ると、板の上の文字と競う。内側の画面では一枚かぶせて均す */
+body.dim .bg::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(6,9,14,.5), rgba(5,8,12,.72) 60%, rgba(4,6,10,.88));
+}
+
+/* 画面の四隅に寄る霜。窓枠の内側にいる感じを出すための膜 */
+.frost {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background-image: var(--frost);
+  opacity: .085;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 46%, transparent 38%, #000 100%);
+          mask-image: radial-gradient(ellipse 74% 62% at 50% 46%, transparent 38%, #000 100%);
+}
+.snow-canvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+/* ---------------------------------------------------------------------
+   面（一枚の紙）
+   --------------------------------------------------------------------- */
+.stage {
+  position: relative; z-index: 2;
+  width: 100%; max-width: var(--col);
+  margin: 0 auto;
+  padding: 0 22px 56px;
+  min-height: 100svh;
+  display: flex; flex-direction: column;
+}
+/* 画面の中身は、開いたときに霜が晴れるように入る */
+.stage > * { animation: rise .72s cubic-bezier(.2,.7,.3,1) backwards; }
+.stage > *:nth-child(2) { animation-delay: .06s; }
+.stage > *:nth-child(3) { animation-delay: .12s; }
+.stage > *:nth-child(4) { animation-delay: .18s; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+/* 画面遷移。ui.js が body に付け外しする */
+body { opacity: 1; transition: opacity .34s ease; }
+body.leaving { opacity: 0; }
+
+/* ---------------------------------------------------------------------
+   題字（この site の背骨。元絵の字の作りをここに写した）
+
+   ・面で光らせる：白から青白へ落ちる縦のグラデーションを字型で抜く。
+   ・影は filter で落とす：切り抜き文字に text-shadow を使うと、
+     影が字の内側に透けて輪郭が濁る。
+   ・字の上の雪あかり：擬似要素にぼかした同じ字を敷いて、後光にする。
+   --------------------------------------------------------------------- */
+.title {
+  font-family: var(--font-title);
+  font-weight: 600;
+  font-size: var(--fs-title);
+  line-height: 1.42;
+  letter-spacing: .085em;
+  filter:
+    drop-shadow(0 2px 8px rgba(3,6,11,.95))
+    drop-shadow(0 4px 18px rgba(3,6,11,.75))
+    drop-shadow(0 0 28px rgba(158,200,246,.36));
+}
+.title-line {
+  position: relative;
+  display: block;
+  width: fit-content;
+  white-space: nowrap;   /* 題字は折らない。折れると段違ひの組みが崩れる */
+  background-image: linear-gradient(177deg, #ffffff 0%, #f4f9ff 34%, #d3e2f2 66%, #a8c0d8 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+/* 字のうしろの雪あかり */
+.title-line::before {
+  content: attr(data-text);
+  position: absolute; left: 0; top: 0; z-index: -1;
+  -webkit-text-fill-color: #bcdcff; color: #bcdcff;
+  filter: blur(13px);
+  opacity: .5;
+  pointer-events: none;
+}
+/* 字の上の縁。うっすら積もった雪の縁取り */
+.title-line::after {
+  content: attr(data-text);
+  position: absolute; left: 0; top: -1px;
+  -webkit-text-fill-color: transparent; color: transparent;
+  -webkit-text-stroke: .6px rgba(255,255,255,.34);
+  pointer-events: none;
+}
+.title-sub {
+  font-family: var(--font-latin);
+  font-style: italic;
+  font-size: 13px;
+  letter-spacing: .3em;
+  color: rgba(196,214,234,.62);
+  text-transform: none;
+}
+
+/* 唐草の一本線と結晶（題字の飾り） */
+.flourish { display: block; color: rgba(226,240,255,.72); filter: drop-shadow(0 0 8px rgba(150,196,245,.5)); }
+.flake { color: rgba(232,243,255,.9); filter: drop-shadow(0 0 7px rgba(150,196,245,.65)); }
+
+/* ---------------------------------------------------------------------
+   見出し・本文
+   --------------------------------------------------------------------- */
+.h1 {
+  font-family: var(--font-title);
+  font-size: var(--fs-h1); font-weight: 600; line-height: 1.5;
+  letter-spacing: .1em;
+  color: var(--snow-100);
+  text-shadow: 0 2px 14px rgba(4,8,14,.8), 0 0 22px rgba(140,186,236,.22);
+}
+.h2 {
+  font-family: var(--font-title);
+  font-size: var(--fs-h2); font-weight: 600; letter-spacing: .12em;
+  color: var(--snow-200);
+}
+.label {
+  font-family: var(--font-latin);
+  font-size: var(--fs-label); letter-spacing: .42em; text-transform: uppercase;
+  color: rgba(174,196,220,.55);
+}
+.label--amber { color: rgba(240,178,115,.8); }
+.text { color: var(--snow-300); }
+.text--soft { color: var(--snow-400); font-size: var(--fs-small); line-height: 1.95; }
+.amber { color: var(--amber-300); }
+.center { text-align: center; }
+
+/* 罫。雪を払ったあとの一本線 */
+.rule {
+  height: 1px; border: 0; margin: 0;
+  background: linear-gradient(90deg, transparent, rgba(190,214,238,.34) 22%, rgba(190,214,238,.34) 78%, transparent);
+}
+.rule--short { width: 56px; margin: 0 auto; }
+
+/* ---------------------------------------------------------------------
+   板（frosted panel）
+   窓ガラスの内側の曇り。上辺に霜の縁、地は上が明るく下が沈む。
+   --------------------------------------------------------------------- */
+.panel {
+  position: relative;
+  padding: 22px 20px;
+  background:
+    linear-gradient(180deg, rgba(36,50,66,.62) 0%, rgba(16,24,33,.74) 58%, rgba(10,15,21,.8) 100%);
+  border: 1px solid rgba(178,204,232,.17);
+  border-radius: 3px;
+  box-shadow:
+    0 18px 40px rgba(3,6,10,.55),
+    inset 0 1px 0 rgba(226,240,255,.16);
+  backdrop-filter: blur(7px) saturate(.9);
+  -webkit-backdrop-filter: blur(7px) saturate(.9);
+}
+.panel::after {
+  content: ""; position: absolute; inset: 0; border-radius: 3px; pointer-events: none;
+  background-image: var(--grain);
+  opacity: .05; mix-blend-mode: overlay;
+}
+.panel--warm {
+  background:
+    linear-gradient(180deg, rgba(74,54,36,.5) 0%, rgba(26,22,20,.76) 60%, rgba(12,13,16,.82) 100%);
+  border-color: rgba(232,186,128,.24);
+  box-shadow: 0 18px 40px rgba(3,6,10,.55), inset 0 1px 0 rgba(255,222,176,.2);
+}
+
+/* ---------------------------------------------------------------------
+   ボタン
+   主：窓から差す夕日。副：雪あかりの縁だけ。
+   --------------------------------------------------------------------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: .6em;
+  width: 100%; padding: 15px 20px;
+  font-family: var(--font-title); font-size: 16px; font-weight: 600;
+  letter-spacing: .2em; text-indent: .2em;
+  border-radius: 2px;
+  transition: transform .16s ease, box-shadow .3s ease, background-color .3s ease, opacity .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: translateY(1px) scale(.995); }
+.btn[disabled] { opacity: .42; pointer-events: none; }
+
+.btn--lamp {
+  color: #3b2410;
+  background: linear-gradient(180deg, #f7d7a8 0%, #e9b478 48%, #d0904c 100%);
+  border: 1px solid rgba(255,231,196,.8);
+  box-shadow:
+    0 0 34px rgba(238,176,106,.34),
+    0 10px 26px rgba(3,6,10,.5),
+    inset 0 1px 0 rgba(255,255,255,.6);
+  text-shadow: 0 1px 0 rgba(255,240,214,.55);
+}
+.btn--lamp:hover { box-shadow: 0 0 46px rgba(238,176,106,.5), 0 10px 26px rgba(3,6,10,.5), inset 0 1px 0 rgba(255,255,255,.6); }
+
+.btn--snow {
+  color: var(--snow-100);
+  background: linear-gradient(180deg, rgba(58,78,99,.4), rgba(18,27,37,.5));
+  border: 1px solid rgba(186,210,234,.38);
+  box-shadow: 0 8px 22px rgba(3,6,10,.4), inset 0 1px 0 rgba(226,240,255,.18);
+}
+.btn--snow:hover { border-color: rgba(216,234,252,.62); box-shadow: 0 0 26px rgba(150,196,245,.2), inset 0 1px 0 rgba(226,240,255,.22); }
+
+.btn--quiet {
+  color: var(--snow-400);
+  border: 1px solid rgba(150,176,202,.2);
+  font-size: 13.5px; padding: 11px 16px; letter-spacing: .16em;
+}
+.btn--quiet:hover { color: var(--snow-200); border-color: rgba(190,214,238,.4); }
+
+.btn-row { display: flex; gap: 10px; }
+.btn-row > * { flex: 1; }
+
+/* ---------------------------------------------------------------------
+   頭と足
+   --------------------------------------------------------------------- */
+.head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 0 14px;
+}
+.head__back {
+  display: flex; align-items: center; gap: .45em;
+  font-size: 13px; letter-spacing: .12em; color: var(--snow-400);
+  padding: 6px 2px;
+}
+.head__back:hover { color: var(--snow-100); }
+.head__title { flex: 1; text-align: center; }
+.head__tools { display: flex; gap: 6px; }
+.icon-btn {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 1px solid rgba(150,176,202,.22); border-radius: 50%;
+  color: var(--snow-400);
+  transition: color .2s ease, border-color .2s ease, box-shadow .3s ease;
+}
+.icon-btn:hover { color: var(--snow-100); border-color: rgba(200,222,244,.5); box-shadow: 0 0 16px rgba(150,196,245,.22); }
+.icon-btn[aria-pressed="true"] { color: var(--amber-300); border-color: rgba(240,190,130,.5); }
+
+.foot {
+  margin-top: auto; padding-top: 30px;
+  text-align: center; font-size: 11px; letter-spacing: .22em;
+  color: rgba(140,162,186,.44);
+  font-family: var(--font-latin);
+}
+
+/* ---------------------------------------------------------------------
+   合図（正誤の報せ）
+   --------------------------------------------------------------------- */
+.notice {
+  display: none;
+  margin-top: 14px; padding: 12px 14px;
+  font-size: 13.5px; line-height: 1.8; letter-spacing: .08em;
+  border-left: 2px solid;
+  border-radius: 2px;
+}
+.notice.is-on { display: block; animation: rise .4s ease backwards; }
+.notice--miss { color: #f2c0c8; border-color: var(--ribbon-400); background: linear-gradient(90deg, rgba(120,38,60,.36), rgba(120,38,60,.06)); }
+.notice--hit  { color: var(--amber-200); border-color: var(--amber-400); background: linear-gradient(90deg, rgba(140,92,40,.38), rgba(140,92,40,.06)); }
+.notice--tell { color: var(--snow-200); border-color: rgba(170,200,228,.6); background: linear-gradient(90deg, rgba(52,72,94,.42), rgba(52,72,94,.06)); }
+
+@keyframes shake {
+  0%, 100% { transform: none; }
+  16% { transform: translateX(-7px); }
+  33% { transform: translateX(6px); }
+  50% { transform: translateX(-4px); }
+  67% { transform: translateX(3px); }
+  84% { transform: translateX(-2px); }
+}
+.shake { animation: shake .45s ease; }
+
+/* ---------------------------------------------------------------------
+   動きを減らす設定への配慮
+   雪は snow.js が静止画として一度だけ描く。こちらは装飾の動きを止める。
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .stage > * { animation: none; }
+}

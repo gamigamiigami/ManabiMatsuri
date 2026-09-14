@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<!-- 拡大は殺さない。小さい字が読めない人を締め出さないため -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雪の降る放課後、残された鍵</title>
+<meta name="description" content="誰もいない教室に残された箱と鍵。五つの錠前を解く、雪の日の謎解き。">
+<meta name="theme-color" content="#05080c">
+<!-- 人に送ったときに出る札 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="雪の降る放課後、残された鍵">
+<meta property="og:description" content="誰もいない教室に残された箱と鍵。五つの錠前を解く、雪の日の謎解き。">
+<meta property="og:image" content="images/classroom.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body class="cover-page">
+
+<main class="stage cover">
+  <div class="cover__mark">
+    <span class="label" id="credit"></span>
+  </div>
+
+  <div class="cover__spacer"></div>
+
+  <h1 class="title cover__title" id="title"></h1>
+  <div class="title-sub cover__sub" id="latin"></div>
+
+  <div class="cover__keyline">
+    <hr class="rule">
+    <span id="keyrule"></span>
+    <hr class="rule">
+  </div>
+
+  <p class="text text--soft center" id="lead" style="white-space:pre-line;margin-bottom:24px"></p>
+
+  <div class="cover__actions" id="actions"></div>
+
+  <p class="text--soft center cover__note">
+    音が鳴ります。<button type="button" class="icon-btn" data-sound
+      style="display:inline-grid;vertical-align:middle;width:28px;height:28px"></button>
+    で消せます。
+  </p>
+
+  <div class="foot">
+    <span id="foot-line"></span>
+  </div>
+</main>
+
+<script type="module">
+import { CONFIG } from "./js/config.js";
+import { TOTAL } from "./js/puzzles.js";
+import * as store from "./js/store.js";
+import { boot, esc, flake } from "./js/ui.js";
+import { flourishSvg, keyRuleSvg } from "./js/motif.js";
+
+/* --- 題字 -------------------------------------------------------------
+   一行ずつ .title-line に入れる。data-text は、裏に敷く雪あかりと
+   縁取り（base.css の ::before / ::after）が同じ字を描くための控え。 */
+const t = CONFIG.SITE;
+document.title = t.title1 + t.title2;
+document.getElementById("credit").textContent = t.credit;
+document.getElementById("latin").textContent = t.latin;
+document.getElementById("keyrule").innerHTML = keyRuleSvg();
+document.getElementById("lead").textContent = t.lead;
+
+document.getElementById("title").innerHTML = `
+  <span class="cover__flake-tl">${flake(25, { seed: 1 })}</span>
+  <span class="title-line" data-text="${esc(t.title1)}">${esc(t.title1)}</span>
+  <span class="title-line" data-text="${esc(t.title2)}">${esc(t.title2)}</span>
+  <span class="cover__flake-br">${flake(18, { seed: 2 })}</span>
+  <span class="flourish cover__flourish">${flourishSvg()}</span>`;
+
+/* --- 入口（はじめから／つづきから） ---------------------------------- */
+const solved = store.solvedCount();
+const cleared = store.isCleared();
+const started = solved > 0 || store.state().seenPrologue;
+
+const actions = document.getElementById("actions");
+const parts = [];
+
+if (started && !cleared) {
+  parts.push(`<div class="cover__resume">鍵 <b>${solved}</b> ／ ${TOTAL} 本</div>`);
+  parts.push(`<a class="btn btn--lamp" data-nav href="home.html">つづきから</a>`);
+  parts.push(`<a class="btn btn--quiet" data-nav href="prologue.html">はじめの手紙を読み直す</a>`);
+} else if (cleared) {
+  parts.push(`<div class="cover__resume">この箱は、もう開いている</div>`);
+  parts.push(`<a class="btn btn--lamp" data-nav href="clear.html">結びを見る</a>`);
+  parts.push(`<a class="btn btn--quiet" data-nav href="home.html">錠前の間へ</a>`);
+} else {
+  parts.push(`<a class="btn btn--lamp" data-nav href="prologue.html">はじめる</a>`);
+}
+actions.innerHTML = parts.join("");
+
+document.getElementById("foot-line").textContent =
+  cleared ? "The End" : started ? "Continue" : "Begin";
+
+/* --- 記録を消す（遊び直すとき） -------------------------------------- */
+if (started) {
+  const wipe = document.createElement("button");
+  wipe.type = "button";
+  wipe.className = "btn btn--quiet";
+  wipe.style.marginTop = "10px";
+  wipe.textContent = "記録を消して、はじめから";
+  wipe.addEventListener("click", () => {
+    if (confirm("解いた記録をすべて消します。よろしいですか。")) {
+      store.reset();
+      location.reload();
+    }
+  });
+  actions.appendChild(wipe);
+}
+
+boot({ dim: false });
+</script>
+</body>
+</html>

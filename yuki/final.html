@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>五つの鍵 — 雪の降る放課後、残された鍵</title>
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body>
+
+<main class="stage">
+  <div class="head">
+    <a class="head__back" data-nav href="home.html">‹ 錠前の間</a>
+    <div class="head__title label">The Box</div>
+    <div class="head__tools"><button type="button" class="icon-btn" data-sound></button></div>
+  </div>
+
+  <section class="panel box-final">
+    <div class="quiz__no">
+      <hr class="rule"><span class="label label--amber">大謎</span><hr class="rule">
+    </div>
+    <h1 class="h1 quiz__title center" id="title"></h1>
+    <p class="quiz__body" id="lead" style="text-align:left"></p>
+
+    <div class="box-final__art" id="box" style="margin-top:16px"></div>
+    <div class="holes" id="holes"></div>
+    <p class="text--soft center" id="holes-note" style="margin-top:6px"></p>
+
+    <hr class="rule" style="margin:22px 0 16px">
+    <p class="label center" style="margin-bottom:12px">手持ちの鍵</p>
+    <div class="keyring" id="keyring"></div>
+    <p class="fig-note" id="pick-note" style="margin-top:12px"></p>
+  </section>
+
+  <div class="notice" id="notice" aria-live="polite"></div>
+
+  <div id="hints" class="hints"></div>
+  <div id="answer"></div>
+
+  <div class="foot">Five Keys, One Word</div>
+</main>
+
+<script type="module">
+import { PUZZLES, FINAL, byId, TOTAL } from "./js/puzzles.js";
+import * as store from "./js/store.js";
+import { boot, esc, go, notice, hideNotice, sparkle, veil } from "./js/ui.js";
+import { mountAnswer } from "./js/kana.js";
+import { mountHints } from "./js/hints.js";
+import { boxSvg, keySvg, keyholeSvg } from "./js/motif.js";
+import { thud, clack, unlock } from "./js/chime.js";
+
+/* 五本そろっていない者は、まだ箱の前に立てない */
+if (store.solvedCount() < TOTAL) {
+  location.replace("home.html");
+  await new Promise(() => {});
+}
+
+document.getElementById("title").textContent = FINAL.title;
+document.getElementById("lead").textContent = FINAL.lead;
+
+const holesEl = document.getElementById("holes");
+const ringEl = document.getElementById("keyring");
+const noticeEl = document.getElementById("notice");
+const noteEl = document.getElementById("holes-note");
+const pickNoteEl = document.getElementById("pick-note");
+const answerEl = document.getElementById("answer");
+const boxEl = document.getElementById("box");
+
+/* 鍵穴の並び。FINAL.order の錠前の鍵が、それぞれの穴に合う。 */
+const HOLES = FINAL.order.map((id) => byId(id)).filter(Boolean);
+let picked = null;      // いま手に持っている鍵（錠前の id）
+
+const placedMap = () => store.placed();                       // { 穴番号: 錠前id }
+const placedCount = () => Object.keys(placedMap()).length;
+const usedIds = () => new Set(Object.values(placedMap()));
+
+/* ---------------------------------------------------------------- 描く */
+function paint() {
+  const map = placedMap();
+  const used = usedIds();
+  const done = placedCount() >= HOLES.length;
+
+  // 言葉をかけるまでは蓋は閉じたまま。灯だけが増えていく。
+  boxEl.innerHTML = boxSvg(placedCount(), HOLES.length, { lidOpen: false });
+
+  holesEl.innerHTML = HOLES.map((p, i) => {
+    const inId = map[i];
+    const fitted = byId(inId);
+    return `
+      <button type="button" class="hole ${fitted ? "is-filled" : ""} ${picked && !fitted ? "is-target" : ""}"
+              data-hole="${i}" aria-label="${i + 1}つめの鍵穴">
+        ${fitted
+          ? `<div class="hole__kana">${esc(fitted.keyKana)}</div>`
+          : keyholeSvg(p.bits)}
+        <div class="hole__no">${i + 1}</div>
+      </button>`;
+  }).join("");
+
+  ringEl.innerHTML = PUZZLES.map((p) => `
+    <button type="button" class="keycard ${picked === p.id ? "is-picked" : ""} ${used.has(p.id) ? "is-used" : ""}"
+            data-key="${esc(p.id)}" aria-label="錠前${p.no}の鍵 ${p.keyKana}">
+      ${keySvg(p.bits, p.keyKana)}
+      <div class="keycard__label">Lock ${p.id}</div>
+    </button>`).join("");
+
+  noteEl.textContent = done
+    ? "五本とも挿さった。刻印を、左から読む。"
+    : `挿さった鍵 ${placedCount()} ／ ${HOLES.length}`;
+  pickNoteEl.textContent = done
+    ? "鍵はすべて挿した。あとは、箱にことばをかけるだけ。"
+    : picked
+      ? "鍵を持っている。合いそうな鍵穴を選ぶ。"
+      : "鍵をひとつ選んでから、鍵穴を選ぶ。（挿した鍵は、もう一度押せば抜ける）";
+
+  if (done) mountFinalAnswer();
+  else unmountFinalAnswer();
+}
+
+/* ------------------------------------------------------------ 鍵を選ぶ */
+ringEl.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-key]");
+  if (!b) return;
+  const id = b.dataset.key;
+  picked = picked === id ? null : id;
+  hideNotice(noticeEl);
+  paint();
+});
+
+/* ------------------------------------------------------------ 鍵を挿す */
+holesEl.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hole]");
+  if (!b) return;
+  const i = Number(b.dataset.hole);
+  const map = placedMap();
+
+  // 挿さっている鍵は、もう一度押すと抜ける
+  if (map[i]) {
+    store.unplace(i);
+    picked = null;
+    hideNotice(noticeEl);
+    paint();
+    return;
+  }
+
+  if (!picked) {
+    notice(noticeEl, "tell", "先に、挿す鍵を選ぶ。");
+    return;
+  }
+
+  const key = byId(picked);
+  const want = HOLES[i];
+  if (key.bits.join() === want.bits.join()) {
+    store.place(i, key.id);
+    picked = null;
+    clack();
+    hideNotice(noticeEl);
+    paint();
+    const filled = holesEl.querySelector(`[data-hole="${i}"]`);
+    if (filled) sparkle(filled);
+  } else {
+    thud();
+    b.classList.add("shake");
+    setTimeout(() => b.classList.remove("shake"), 500);
+    notice(noticeEl, "miss", "歯の形が合わない。高い低いの並びを見くらべる。");
+  }
+});
+
+/* -------------------------------------------------------- 最後の答え */
+let answerMounted = false;
+function unmountFinalAnswer() {
+  if (!answerMounted) return;      // 鍵を抜いたら、答え欄も引っ込める
+  answerMounted = false;
+  answerEl.innerHTML = "";
+}
+function mountFinalAnswer() {
+  if (answerMounted) return;
+  answerMounted = true;
+  mountAnswer(answerEl, {
+    length: FINAL.length,
+    submitLabel: "箱に、ことばを",
+    onSubmit(value) {
+      if (store.check(value, FINAL)) {
+        store.clear();
+        unlock();
+        veil(FINAL.answer, { ms: 1800, then: () => go("clear.html") });
+      } else {
+        store.addMiss();
+        thud();
+        notice(noticeEl, "miss", "箱は黙ったままだ。刻印を、もう一度左から。");
+      }
+    },
+  });
+}
+
+mountHints(document.getElementById("hints"), { id: "FINAL", hints: FINAL.hints });
+paint();
+boot();
+</script>
+</body>
+</html>

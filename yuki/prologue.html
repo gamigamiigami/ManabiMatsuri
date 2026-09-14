@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>はじめの手紙 — 雪の降る放課後、残された鍵</title>
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body>
+
+<main class="stage">
+  <div class="head">
+    <a class="head__back" data-nav href="index.html">‹ 表紙</a>
+    <div class="head__title label">Prologue</div>
+    <div class="head__tools"><button type="button" class="icon-btn" data-sound></button></div>
+  </div>
+
+  <div class="letter" id="letter">
+    <div class="letter__seal" id="seal"></div>
+  </div>
+
+  <div id="after" style="margin-top:22px;opacity:0;transition:opacity .8s ease">
+    <a class="btn btn--lamp" data-nav href="home.html">錠前の間へ</a>
+  </div>
+
+  <div class="foot">Snowfall Mystery</div>
+</main>
+
+<script type="module">
+import { PROLOGUE, LETTER, PROLOGUE_END } from "./js/story.js";
+import * as store from "./js/store.js";
+import { boot, esc } from "./js/ui.js";
+import { sealSvg } from "./js/motif.js";
+
+document.getElementById("seal").innerHTML = sealSvg();
+
+/* 段落は上から順に浮かび上がらせる。一息 0.9 秒。
+   読み終える前に次が出ると急かされている感じになるので、遅めに取る。 */
+const letter = document.getElementById("letter");
+const STEP = 0.9;
+let i = 0;
+const para = (text, cls = "") => {
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  p.textContent = text;
+  p.style.animationDelay = `${0.25 + i++ * STEP}s`;
+  return p;
+};
+
+PROLOGUE.forEach((t) => letter.appendChild(para(t)));
+
+const quote = document.createElement("div");
+quote.className = "letter__quote";
+LETTER.forEach((t) => quote.appendChild(para(t)));
+letter.appendChild(quote);
+
+PROLOGUE_END.forEach((t) => letter.appendChild(para(t)));
+
+/* 全部出そろってから、先へ進む戸を開ける */
+const wait = (0.25 + i * STEP + 0.6) * 1000;
+setTimeout(() => { document.getElementById("after").style.opacity = "1"; }, wait);
+
+/* 読み飛ばしたい人のために、画面をひと触りで全部出す */
+document.addEventListener("pointerdown", function skip() {
+  letter.querySelectorAll("p").forEach((p) => { p.style.animationDelay = "0s"; });
+  document.getElementById("after").style.opacity = "1";
+  document.removeEventListener("pointerdown", skip);
+}, { once: true });
+
+store.begin();
+store.markPrologue();
+boot();
+</script>
+</body>
+</html>

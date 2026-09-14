@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>結び — 雪の降る放課後、残された鍵</title>
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body>
+
+<main class="stage">
+  <div class="head">
+    <a class="head__back" data-nav href="index.html">‹ 表紙</a>
+    <div class="head__title label">Epilogue</div>
+    <div class="head__tools"><button type="button" class="icon-btn" data-sound></button></div>
+  </div>
+
+  <div class="ending__art" id="box"></div>
+
+  <h1 class="title center ending__word" id="word"></h1>
+  <div class="flourish" id="flourish" style="width:200px;margin:0 auto 6px"></div>
+
+  <div class="letter" style="margin-top:20px" id="letter"></div>
+
+  <section class="panel" style="margin-top:22px">
+    <p class="label center">Record</p>
+    <div class="result" id="result"></div>
+  </section>
+
+  <div style="margin-top:22px">
+    <a class="btn btn--quiet" data-nav href="home.html">解いた謎を読み返す</a>
+    <button type="button" class="btn btn--quiet" id="again" style="margin-top:10px">記録を消して、はじめから</button>
+  </div>
+
+  <div class="foot">The End — Snowfall Mystery</div>
+</main>
+
+<script type="module">
+import { FINAL } from "./js/puzzles.js";
+import { EPILOGUE } from "./js/story.js";
+import * as store from "./js/store.js";
+import { boot, esc } from "./js/ui.js";
+import { boxSvg, flourishSvg } from "./js/motif.js";
+
+/* まだ開けていない人が URL で来たら、静かに錠前の間へ返す */
+if (!store.isCleared()) {
+  location.replace("home.html");
+  await new Promise(() => {});
+}
+
+document.getElementById("box").innerHTML = boxSvg(5, 5);
+document.getElementById("flourish").innerHTML = flourishSvg();
+
+/* 最後の言葉。題字と同じ組み方で、一字ずつ間を空けて置く */
+const word = document.getElementById("word");
+word.innerHTML = `<span class="title-line" data-text="${esc(FINAL.answer)}"
+  style="margin:0 auto">${esc(FINAL.answer)}</span>`;
+
+/* 結びの文。プロローグと同じ間合ひで浮かび上がらせる */
+const letter = document.getElementById("letter");
+EPILOGUE.forEach((t, i) => {
+  const p = document.createElement("p");
+  p.textContent = t;
+  p.style.animationDelay = `${0.4 + i * 0.9}s`;
+  letter.appendChild(p);
+});
+
+/* 記録 */
+document.getElementById("result").innerHTML = [
+  ["かかった時間", store.elapsedText()],
+  ["ひらいたヒント", `${store.hintTotal()}`],
+  ["まちがえた数", `${store.missCount()}`],
+].map(([k, v]) => `
+  <div class="result__cell">
+    <div class="result__num">${esc(v)}</div>
+    <div class="result__key">${esc(k)}</div>
+  </div>`).join("");
+
+document.getElementById("again").addEventListener("click", () => {
+  if (confirm("解いた記録をすべて消します。よろしいですか。")) {
+    store.reset();
+    location.href = "index.html";
+  }
+});
+
+boot();
+</script>
+</body>
+</html>

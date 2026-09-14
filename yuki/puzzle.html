@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>錠前 — 雪の降る放課後、残された鍵</title>
+<meta name="theme-color" content="#05080c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 書体は「後から届いてもよいもの」として読み込む。
+     ふつうに <link rel="stylesheet"> で置くと、これが届くまで
+     ページの描画も <script> の実行も止まる。会場の通信が細いと
+     「真っ暗なまま何も出ない」ことになるので、media="print" で
+     いったん描画の列から外し、届いた時点で all に戻す。
+     届かなければ、控えの明朝でそのまま遊べる。 -->
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Old+Mincho:wght@400;600&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,400&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/scene.css">
+</head>
+<body>
+
+<main class="stage">
+  <div class="head">
+    <a class="head__back" data-nav href="home.html">‹ 錠前の間</a>
+    <div class="head__title label" id="head-no"></div>
+    <div class="head__tools"><button type="button" class="icon-btn" data-sound></button></div>
+  </div>
+
+  <section class="panel">
+    <div class="quiz__no">
+      <hr class="rule"><span class="label label--amber" id="no"></span><hr class="rule">
+    </div>
+    <h1 class="h1 quiz__title center" id="title"></h1>
+    <p class="quiz__body" id="lead"></p>
+    <div class="quiz__figure" id="figure"></div>
+  </section>
+
+  <div id="hints" class="hints"></div>
+
+  <div id="answer"></div>
+  <div class="notice" id="notice" aria-live="polite"></div>
+
+  <div id="reward"></div>
+
+  <div class="foot" id="foot"></div>
+</main>
+
+<script type="module">
+import { byId, TOTAL } from "./js/puzzles.js";
+import * as store from "./js/store.js";
+import { boot, esc, notice, hideNotice, sparkle } from "./js/ui.js";
+import { mountAnswer } from "./js/kana.js";
+import { mountHints } from "./js/hints.js";
+import { keySvg } from "./js/motif.js";
+import { chime, thud } from "./js/chime.js";
+
+const id = new URLSearchParams(location.search).get("q");
+const p = byId(id);
+if (!p) {
+  // 見知らぬ錠前を指して来たときは、黙って一覧へ返す。
+  // 遷移が始まるまでこの先を走らせないため、ここで止める。
+  location.replace("home.html");
+  await new Promise(() => {});
+}
+
+store.begin();
+
+document.title = `錠前${p.no}「${p.title}」 — 雪の降る放課後、残された鍵`;
+document.getElementById("head-no").textContent = `Lock ${p.id}`;
+document.getElementById("no").textContent = `錠前 ${p.no}`;
+document.getElementById("title").textContent = p.title;
+document.getElementById("lead").textContent = p.lead;
+
+const figEl = document.getElementById("figure");
+if (p.figure && p.figure.trim()) figEl.innerHTML = p.figure;
+else figEl.remove();
+
+mountHints(document.getElementById("hints"), { id: p.id, hints: p.hints });
+
+/* =======================================================================
+   答え合わせ
+   ======================================================================= */
+const answerEl = document.getElementById("answer");
+const noticeEl = document.getElementById("notice");
+const rewardEl = document.getElementById("reward");
+const footEl = document.getElementById("foot");
+
+function showReward({ fresh }) {
+  answerEl.innerHTML = "";
+  hideNotice(noticeEl);
+  const left = TOTAL - store.solvedCount();
+  rewardEl.innerHTML = `
+    <div class="reward">
+      <div class="reward__key">${keySvg(p.bits, p.keyKana)}</div>
+      <p class="reward__engraved">柄に刻まれていたのは <b>${esc(p.keyKana)}</b></p>
+      <div style="margin-top:18px">
+        ${left > 0
+          ? `<a class="btn btn--lamp" data-nav href="home.html">錠前の間へもどる</a>
+             <p class="text--soft center" style="margin-top:12px">残り ${left} 本</p>`
+          : `<a class="btn btn--lamp" data-nav href="final.html">五本そろった。箱の前へ</a>
+             <a class="btn btn--quiet" data-nav href="home.html" style="margin-top:10px">錠前の間へもどる</a>`}
+      </div>
+    </div>`;
+  footEl.textContent = "Unlocked";
+  if (fresh) {
+    chime();
+    sparkle(rewardEl.querySelector(".reward__key"));
+  }
+}
+
+if (store.isSolved(p.id)) {
+  showReward({ fresh: false });
+} else {
+  footEl.textContent = "Locked";
+  const pad = mountAnswer(answerEl, {
+    length: p.length,
+    submitLabel: "錠をまわす",
+    onSubmit(value) {
+      if (store.check(value, p)) {
+        store.solve(p.id);
+        showReward({ fresh: true });
+      } else {
+        store.addMiss();
+        thud();
+        pad.shake();
+        notice(noticeEl, "miss", "錠は動かない。字の並びを、もう一度だけ見直してみる。");
+      }
+    },
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
