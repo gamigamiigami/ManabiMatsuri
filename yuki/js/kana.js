@@ -62,9 +62,11 @@ function cycleSmall(c) {
  * @param {number}   opts.length        マスの数
  * @param {string}   opts.submitLabel   決定ボタンの文字
  * @param {Function} opts.onSubmit      答えの文字列を受け取る
+ * @param {HTMLElement} [opts.footHost] 決定ボタン一式を別の場所へ移したいとき
+ *        （シートの足元に据えて、かな盤を繰っても隠れないようにする）
  * @returns {{value:Function, clear:Function, shake:Function}}
  */
-export function mountAnswer(host, { length = 4, submitLabel = "こたえる", onSubmit } = {}) {
+export function mountAnswer(host, { length = 4, submitLabel = "こたえる", onSubmit, footHost } = {}) {
   const chars = new Array(length).fill("");
   let cursor = 0;
   let gyoOpen = -1;   // -1 なら行の盤、0以上ならその行の段の盤
@@ -74,12 +76,12 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
       <div class="answer__cells" role="group" aria-label="答え">
         ${chars.map((_, i) => `<button type="button" class="cell" data-cell="${i}" aria-label="${i + 1}文字目"></button>`).join("")}
       </div>
-      <div class="pad">
+      <div class="pad" data-pad-wrap>
         <div class="pad__head"><span data-pad-label>行をえらぶ</span></div>
         <div class="pad__grid" data-pad></div>
       </div>
       <button type="button" class="btn btn--lamp" data-submit style="margin-top:16px" disabled>${submitLabel}</button>
-      <button type="button" class="btn btn--quiet" data-raw-toggle style="margin-top:10px">キーボードで打つ</button>
+      <button type="button" class="answer__switch" data-raw-toggle>キーボードで打つ</button>
       <div class="answer__raw" hidden data-raw>
         <input type="text" inputmode="text" autocomplete="off" autocapitalize="off"
                spellcheck="false" placeholder="ひらがなで入力" aria-label="答え（キーボード入力）">
@@ -168,11 +170,18 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
 
   submitEl.addEventListener("click", () => onSubmit && onSubmit(chars.join("")));
 
+  // 入れ方は一度に一つだけ見せる。かな盤とキーボード入力を同時に出すと、
+  // どちらで打てばよいのか分からなくなる（ボタンも二つ並ぶ）。
+  const cellsWrap = host.querySelector(".answer__cells");
+  const padWrap = host.querySelector("[data-pad-wrap]");
   host.querySelector("[data-raw-toggle]").addEventListener("click", (e) => {
-    const shown = !rawWrap.hidden;
-    rawWrap.hidden = shown;
-    e.currentTarget.textContent = shown ? "キーボードで打つ" : "かな盤にもどる";
-    if (!shown) rawInput.focus();
+    const toRaw = rawWrap.hidden;
+    rawWrap.hidden = !toRaw;
+    padWrap.hidden = toRaw;
+    cellsWrap.hidden = toRaw;
+    submitEl.hidden = toRaw;
+    e.currentTarget.textContent = toRaw ? "かな盤にもどる" : "キーボードで打つ";
+    if (toRaw) rawInput.focus();
   });
   const rawGo = () => {
     const v = rawInput.value.trim();
@@ -180,6 +189,14 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
   };
   host.querySelector("[data-raw-submit]").addEventListener("click", rawGo);
   rawInput.addEventListener("keydown", (e) => { if (e.key === "Enter") rawGo(); });
+
+  // 決定ボタンとキーボード入力は、頼まれたら別の場所へ移す。
+  // かな盤は縦に長いので、板の中では足元に固定したい。
+  if (footHost) {
+    footHost.appendChild(submitEl);
+    footHost.appendChild(host.querySelector("[data-raw-toggle]"));
+    footHost.appendChild(rawWrap);
+  }
 
   paintCells();
   paintPad();

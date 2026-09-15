@@ -17,6 +17,7 @@ const blank = () => ({
   startedAt: null,
   clearedAt: null,
   seenPrologue: false,
+  seen: {},        // 一度きりの案内を見たかどうか（あそびかた・箱の前 など）
   sound: CONFIG.SOUND_DEFAULT,
 });
 
@@ -81,6 +82,15 @@ export function clear() {
     s.clearedAt = Date.now();
     write();
   }
+}
+
+/* 一度きりの案内。同じ案内を毎回出されるのは、案内ではなく邪魔になる。 */
+export const seen = (key) => !!read().seen[key];
+
+export function markSeen(key) {
+  const s = read();
+  s.seen[key] = true;
+  write();
 }
 
 export function markPrologue() {

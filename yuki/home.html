@@ -37,16 +37,7 @@
 
   <div id="gate" style="margin-top:22px"></div>
 
-  <details class="howto">
-    <summary>あそびかた</summary>
-    <ul>
-      <li>錠前をひとつ選ぶと、その謎が開く。</li>
-      <li>答えは画面の中のかな盤で入れる。打ち慣れた人は「キーボードで打つ」から。</li>
-      <li>ヒントは三段。前を開くまで、次は開かない。</li>
-      <li>解けると鍵が一本手に入る。柄には字が一つ刻まれている。</li>
-      <li>五本そろえたら、机の上の箱へ戻る。</li>
-    </ul>
-  </details>
+  <div class="callout-row" id="howto"></div>
 
   <div id="debug"></div>
 
@@ -58,7 +49,8 @@ import { CONFIG } from "./js/config.js";
 import { PUZZLES, TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
 import { boot, esc } from "./js/ui.js";
-import { boxSvg, lockSvg, keySvg } from "./js/motif.js";
+import { boxSvg, lockSvg } from "./js/motif.js";
+import { sheet } from "./js/modal.js";
 
 store.begin();
 
@@ -104,6 +96,40 @@ if (store.isCleared()) {
       あと <span class="amber">${TOTAL - solved}</span> 本。<br>
       錠前を選ぶと、その謎が開く。
     </p>`;
+}
+
+/* --- あそびかた -------------------------------------------------------
+   初めて錠前の間に来た人には、こちらから一度だけ開く。二度目からは
+   札を押したときだけ。読み終えた人に毎回見せるのは、邪魔なだけ。 */
+const HOWTO = [
+  "錠前をひとつ選ぶと、その謎が開く。",
+  "答えは「こたえる」を押してから、画面の中のかな盤で入れる。",
+  "行きづまったら「ヒント」。前を開くまで、次は開かない。",
+  "解けると鍵が一本。柄には字が一つ刻まれている。",
+  "五本そろえたら、机の上の箱へ戻る。",
+];
+
+function openHowto() {
+  const s = sheet({
+    title: "あそびかた",
+    body: `<ol class="steps">${HOWTO.map((t, i) =>
+      `<li><span class="steps__no">${i + 1}</span><span>${t}</span></li>`).join("")}</ol>`,
+    foot: `<button type="button" class="btn btn--lamp" data-close-howto>わかった</button>`,
+  });
+  s.el.querySelector("[data-close-howto]").addEventListener("click", () => s.close());
+}
+
+document.getElementById("howto").innerHTML =
+  `<button type="button" class="call" data-howto>
+     <span>あそびかた</span><span class="call__note">how to</span>
+   </button>`;
+document.getElementById("howto").addEventListener("click", (e) => {
+  if (e.target.closest("[data-howto]")) openHowto();
+});
+
+if (!store.seen("howto")) {
+  store.markSeen("howto");
+  openHowto();
 }
 
 /* --- 開発用の抜け道 ---------------------------------------------------

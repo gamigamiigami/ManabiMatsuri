@@ -443,6 +443,15 @@ body.cover-page .bg::before {
 }
 .pad__head b { font-family: var(--font-title); font-size: 17px; color: var(--amber-300); letter-spacing: 0; }
 
+/* 入れ方の切り替えは、ボタンではなく小さな文字で。
+   主な戸（決定ボタン）と重さを並べない。 */
+.answer__switch {
+  display: block; margin: 12px auto 0; padding: 6px 10px;
+  font-size: 12.5px; letter-spacing: .12em; color: var(--snow-500);
+  border-bottom: 1px solid rgba(150,176,202,.28);
+}
+.answer__switch:hover { color: var(--snow-200); border-bottom-color: rgba(200,222,244,.5); }
+
 /* 直接打ちたい人のための逃げ道 */
 .answer__raw {
   margin-top: 12px;
@@ -457,6 +466,102 @@ body.cover-page .bg::before {
   font-family: var(--font-title); font-size: 17px; letter-spacing: .16em; text-align: center;
 }
 .answer__raw input::placeholder { color: var(--snow-600); letter-spacing: .1em; font-size: 13px; }
+
+/* =======================================================================
+   シート（下から立ち上がる板）
+   要るときに、要るものだけを呼び出すための器。
+   狭い画面では下端から立ち上げ、広い画面では中央に置く。
+   ======================================================================= */
+.sheet-veil {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(4,7,11,.74);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0; transition: opacity .28s ease;
+}
+.sheet-veil.is-on { opacity: 1; }
+.sheet {
+  width: 100%; max-width: var(--col); max-height: 88svh;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(32,45,60,.98) 0%, rgba(12,18,26,.99) 60%);
+  border: 1px solid rgba(178,204,232,.22); border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -20px 60px rgba(0,0,0,.66), inset 0 1px 0 rgba(226,240,255,.16);
+  transform: translateY(18px);
+  transition: transform .3s cubic-bezier(.2,.7,.3,1);
+}
+.sheet-veil.is-on .sheet { transform: none; }
+.sheet__grip {
+  width: 38px; height: 3px; margin: 9px auto 0;
+  border-radius: 2px; background: rgba(186,210,234,.28);
+}
+.sheet__head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 18px 11px;
+  border-bottom: 1px solid rgba(170,198,226,.14);
+}
+.sheet__title { flex: 1; }
+.sheet__close {
+  width: 32px; height: 32px; flex: none;
+  display: grid; place-items: center;
+  border: 1px solid rgba(150,176,202,.22); border-radius: 50%;
+  color: var(--snow-400);
+  transition: color .2s ease, border-color .2s ease;
+}
+.sheet__close:hover { color: var(--snow-100); border-color: rgba(200,222,244,.5); }
+.sheet__body { padding: 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet__foot { padding: 0 18px 18px; }
+/* 板の中では、上端の余白を詰める（頭書きと重ねて読ませない） */
+.sheet__body > .answer { margin-top: 0; }
+.sheet__body > *:first-child { margin-top: 0; }
+
+@media (min-width: 640px) {
+  .sheet-veil { align-items: center; }
+  .sheet {
+    border-bottom: 1px solid rgba(178,204,232,.22);
+    border-radius: 6px;
+    max-height: 84svh;
+  }
+}
+
+/* 地の画面に置く「呼び出しの札」 */
+.callout-row { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.call {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 13px 16px;
+  border: 1px solid rgba(170,198,226,.2); border-radius: 2px;
+  background: linear-gradient(180deg, rgba(34,47,62,.42), rgba(12,18,26,.5));
+  font-size: 14px; letter-spacing: .12em; color: var(--snow-300);
+  transition: border-color .25s ease, color .2s ease, background-color .25s ease;
+}
+.call:hover { color: var(--snow-100); border-color: rgba(200,222,244,.45); }
+.call__note { font-family: var(--font-latin); font-size: 11px; letter-spacing: .18em; color: var(--snow-500); }
+.call--amber { border-color: rgba(240,190,130,.3); color: var(--amber-200); }
+/* 取り返しのつかない戸。並びの中で、ここだけ色を変えて見分けられるようにする */
+.call--undo { border-left: 2px solid var(--ribbon-500); color: #e8bcc6; }
+.call--undo .call__note { color: rgba(194,90,116,.85); }
+.call--amber .call__note { color: rgba(240,190,130,.75); }
+
+/* 順を追って読ませる箇条（あそびかた） */
+.steps { display: flex; flex-direction: column; gap: 14px; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.95; color: var(--snow-300); }
+.steps__no {
+  flex: none; width: 22px; height: 22px; margin-top: 3px;
+  display: grid; place-items: center;
+  font-family: var(--font-latin); font-size: 12px;
+  color: var(--amber-200); border: 1px solid rgba(240,190,130,.45); border-radius: 50%;
+}
+
+/* 開いたヒントは、板の中に順に積む */
+.hint-open {
+  padding: 13px 15px; border-left: 2px solid var(--amber-400);
+  background: linear-gradient(90deg, rgba(140,92,40,.3), rgba(140,92,40,.05));
+  font-size: 14px; line-height: 2; color: var(--amber-200);
+  animation: rise .45s ease backwards;
+}
+.hint-open + .hint-open { margin-top: 10px; }
+.hint-no { font-family: var(--font-latin); font-size: 10.5px; letter-spacing: .24em; color: rgba(240,190,130,.6); display: block; }
 
 /* =======================================================================
    幕（覆い）— 正解や開錠の瞬間に一度だけ光らせる

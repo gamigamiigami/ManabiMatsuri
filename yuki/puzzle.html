@@ -37,10 +37,10 @@
     <div class="quiz__figure" id="figure"></div>
   </section>
 
-  <div id="hints" class="hints"></div>
-
-  <div id="answer"></div>
-  <div class="notice" id="notice" aria-live="polite"></div>
+  <!-- 画面に出すのは、問いのつぎに「こたえる」、そのつぎに「ヒント」の順。
+       かな盤もヒントの中身も、押されてから板の中に出る。 -->
+  <div id="gate" style="margin-top:22px"></div>
+  <div id="hints" class="callout-row"></div>
 
   <div id="reward"></div>
 
@@ -50,8 +50,8 @@
 <script type="module">
 import { byId, TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
-import { boot, esc, notice, hideNotice, sparkle } from "./js/ui.js";
-import { mountAnswer } from "./js/kana.js";
+import { boot, esc, sparkle } from "./js/ui.js";
+import { openAnswerSheet } from "./js/answer.js";
 import { mountHints } from "./js/hints.js";
 import { keySvg } from "./js/motif.js";
 import { chime, thud } from "./js/chime.js";
@@ -82,14 +82,12 @@ mountHints(document.getElementById("hints"), { id: p.id, hints: p.hints });
 /* =======================================================================
    答え合わせ
    ======================================================================= */
-const answerEl = document.getElementById("answer");
-const noticeEl = document.getElementById("notice");
+const gateEl = document.getElementById("gate");
 const rewardEl = document.getElementById("reward");
 const footEl = document.getElementById("foot");
 
 function showReward({ fresh }) {
-  answerEl.innerHTML = "";
-  hideNotice(noticeEl);
+  gateEl.innerHTML = "";
   const left = TOTAL - store.solvedCount();
   rewardEl.innerHTML = `
     <div class="reward">
@@ -114,20 +112,19 @@ if (store.isSolved(p.id)) {
   showReward({ fresh: false });
 } else {
   footEl.textContent = "Locked";
-  const pad = mountAnswer(answerEl, {
-    length: p.length,
-    submitLabel: "錠をまわす",
-    onSubmit(value) {
-      if (store.check(value, p)) {
-        store.solve(p.id);
-        showReward({ fresh: true });
-      } else {
-        store.addMiss();
-        thud();
-        pad.shake();
-        notice(noticeEl, "miss", "錠は動かない。字の並びを、もう一度だけ見直してみる。");
-      }
-    },
+  gateEl.innerHTML = `<button type="button" class="btn btn--lamp" data-answer>こたえる</button>`;
+  gateEl.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-answer]")) return;
+    openAnswerSheet({
+      title: `錠前 ${p.no}`,
+      lead: `${p.length}文字`,
+      length: p.length,
+      submitLabel: "錠をまわす",
+      check: (v) => store.check(v, p),
+      onMiss: () => { store.addMiss(); thud(); },
+      missText: "錠は動かない。字の並びを、もう一度だけ見直してみる。",
+      onHit: () => { store.solve(p.id); showReward({ fresh: true }); },
+    });
   });
 }
 

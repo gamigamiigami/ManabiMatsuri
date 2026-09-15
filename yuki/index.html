@@ -49,12 +49,6 @@
 
   <div class="cover__actions" id="actions"></div>
 
-  <p class="text--soft center cover__note">
-    音が鳴ります。<button type="button" class="icon-btn" data-sound
-      style="display:inline-grid;vertical-align:middle;width:28px;height:28px"></button>
-    で消せます。
-  </p>
-
   <div class="foot">
     <span id="foot-line"></span>
   </div>
@@ -65,6 +59,7 @@ import { CONFIG } from "./js/config.js";
 import { TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
 import { boot, esc, flake } from "./js/ui.js";
+import { sheet, ask } from "./js/modal.js";
 import { flourishSvg, keyRuleSvg } from "./js/motif.js";
 
 /* --- 題字 -------------------------------------------------------------
@@ -84,45 +79,72 @@ document.getElementById("title").innerHTML = `
   <span class="cover__flake-br">${flake(18, { seed: 2 })}</span>
   <span class="flourish cover__flourish">${flourishSvg()}</span>`;
 
-/* --- 入口（はじめから／つづきから） ---------------------------------- */
+/* --- 入口 -------------------------------------------------------------
+   表紙で押せる主な戸は、つねに一つだけにしてある。
+   読み直しや音や記録の始末は「そのほか」の板の中へ。
+   初めて来た人の目に、選択肢を三つも並べないため。 */
 const solved = store.solvedCount();
 const cleared = store.isCleared();
 const started = solved > 0 || store.state().seenPrologue;
 
 const actions = document.getElementById("actions");
-const parts = [];
+const main = cleared
+  ? { href: "clear.html", label: "結びを見る", note: "この箱は、もう開いている" }
+  : started
+    ? { href: "home.html", label: "つづきから", note: `鍵 <b>${solved}</b> ／ ${TOTAL} 本` }
+    : { href: "prologue.html", label: "はじめる", note: "" };
 
-if (started && !cleared) {
-  parts.push(`<div class="cover__resume">鍵 <b>${solved}</b> ／ ${TOTAL} 本</div>`);
-  parts.push(`<a class="btn btn--lamp" data-nav href="home.html">つづきから</a>`);
-  parts.push(`<a class="btn btn--quiet" data-nav href="prologue.html">はじめの手紙を読み直す</a>`);
-} else if (cleared) {
-  parts.push(`<div class="cover__resume">この箱は、もう開いている</div>`);
-  parts.push(`<a class="btn btn--lamp" data-nav href="clear.html">結びを見る</a>`);
-  parts.push(`<a class="btn btn--quiet" data-nav href="home.html">錠前の間へ</a>`);
-} else {
-  parts.push(`<a class="btn btn--lamp" data-nav href="prologue.html">はじめる</a>`);
-}
-actions.innerHTML = parts.join("");
+actions.innerHTML =
+  (main.note ? `<div class="cover__resume">${main.note}</div>` : "") +
+  `<a class="btn btn--lamp" data-nav href="${main.href}">${main.label}</a>` +
+  `<button type="button" class="btn btn--quiet" data-more>そのほか</button>`;
 
 document.getElementById("foot-line").textContent =
   cleared ? "The End" : started ? "Continue" : "Begin";
 
-/* --- 記録を消す（遊び直すとき） -------------------------------------- */
-if (started) {
-  const wipe = document.createElement("button");
-  wipe.type = "button";
-  wipe.className = "btn btn--quiet";
-  wipe.style.marginTop = "10px";
-  wipe.textContent = "記録を消して、はじめから";
-  wipe.addEventListener("click", () => {
-    if (confirm("解いた記録をすべて消します。よろしいですか。")) {
-      store.reset();
-      location.reload();
-    }
+/* --- そのほか（音・読み直し・記録の始末） ---------------------------- */
+actions.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-more]")) return;
+
+  const body = document.createElement("div");
+  body.innerHTML = `
+    <div class="callout-row" style="margin-top:0">
+      <button type="button" class="call" data-sound-row>
+        <span>音</span><span class="call__note" data-sound-state></span>
+      </button>
+      ${started ? `<a class="call" data-nav href="prologue.html">
+        <span>はじめの手紙を読み直す</span><span class="call__note">letter</span></a>` : ""}
+      ${cleared ? `<a class="call" data-nav href="home.html">
+        <span>錠前の間へ</span><span class="call__note">locks</span></a>` : ""}
+      ${started ? `<button type="button" class="call call--undo" data-wipe>
+        <span>記録を消して、はじめから</span><span class="call__note">reset</span></button>` : ""}
+    </div>
+    <p class="text--soft" style="margin-top:16px;font-size:12px">
+      進みぐあいは、この端末の中だけに残る。別の端末では続きから遊べない。
+    </p>`;
+
+  const s = sheet({ title: "そのほか", body });
+
+  const paintSound = () => {
+    body.querySelector("[data-sound-state]").textContent = store.soundOn() ? "on" : "off";
+  };
+  body.querySelector("[data-sound-row]").addEventListener("click", () => {
+    store.setSound(!store.soundOn());
+    paintSound();
   });
-  actions.appendChild(wipe);
-}
+  paintSound();
+
+  body.querySelector("[data-wipe]")?.addEventListener("click", () => {
+    s.close({ silent: true });
+    ask({
+      title: "確かめ",
+      message: "解いた記録をすべて消して、最初からにします。<br>元には戻せません。",
+      yes: "消してはじめから",
+      no: "やめておく",
+      onYes: () => { store.reset(); location.reload(); },
+    });
+  });
+});
 
 boot({ dim: false });
 </script>

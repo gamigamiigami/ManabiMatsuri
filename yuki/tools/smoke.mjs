@@ -64,9 +64,22 @@ const shot = async (name) => {
   note(`写真 ${name}.png`);
 };
 
+// 板（シート）が開いていたら閉じる
+const shutSheet = async () => {
+  if (await page.locator(".sheet-veil").count()) {
+    await page.click(".sheet__close");
+    await page.waitForTimeout(420);
+  }
+};
+
 const answer = async (text) => {
+  // 入力は板の中にある。まだ開いていなければ「こたえる」を押して呼び出す。
+  if (!(await page.locator(".sheet-veil").count())) {
+    await page.click("[data-answer], [data-say]");
+    await page.waitForTimeout(400);
+  }
   // かな盤ではなく、隠してある入力欄から入れる（機械に行段をたどらせない）。
-  // 同じ画面で二度呼ぶことがあるので、開いているときは押し直さない。
+  // 同じ板で二度呼ぶことがあるので、開いているときは押し直さない。
   const shut = await page.locator("[data-raw]").evaluate((el) => el.hidden);
   if (shut) await page.click("[data-raw-toggle]");
   await page.fill("[data-raw] input", text);
@@ -92,6 +105,16 @@ await shot("2-prologue");
 // --- 錠前の間 ---------------------------------------------------------
 await page.click("text=錠前の間へ");
 await page.waitForURL("**/home.html");
+
+// 初めて来た人には「あそびかた」が自分から開く。その姿も撮っておく。
+if (!(await page.locator(".sheet-veil .steps").count())) {
+  problems.push("初めての錠前の間で、あそびかたが開かない");
+} else {
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/3a-howto.png` });
+  note("写真 3a-howto.png");
+}
+await shutSheet();
 await shot("3-home");
 const lockCount = await page.locator(".lock").count();
 if (lockCount !== 5) problems.push(`錠前が ${lockCount} 個しかない`);
@@ -106,11 +129,12 @@ for (const p of PUZZLES) {
   // わざと一度まちがえて、報せが出ることを見る
   if (first) {
     await answer("ちがうこたえ");
-    if (!(await page.locator(".notice--miss").isVisible())) problems.push("誤答の報せが出ない");
+    if (!(await page.locator(".sheet .notice--miss").isVisible())) problems.push("誤答の報せが板の中に出ない");
     await shot("5-puzzle-miss");
   }
 
   await answer(p.answer);
+  await page.waitForTimeout(300);
   const ok = await page.locator(".reward__key").isVisible().catch(() => false);
   if (!ok) problems.push(`錠前${p.no}「${p.title}」が ${p.answer} で開かない`);
 
@@ -126,14 +150,36 @@ for (const p of PUZZLES) {
   }
 }
 
+// --- ヒント（札 → 板 → 一段ずつ） -------------------------------------
+await page.goto(`${BASE}/puzzle.html?q=II`, { waitUntil: "networkidle" });
+await page.click("[data-open-hints]");
+await page.waitForTimeout(400);
+await page.click("[data-more]");
+await page.waitForTimeout(400);
+if ((await page.locator(".hint-open").count()) !== 1) problems.push("ヒントが一つずつ開かない");
+await page.screenshot({ path: `${OUT}/4a-hint.png` });
+note("写真 4a-hint.png");
+await shutSheet();
+
 // --- 大謎 -------------------------------------------------------------
 await page.goto(`${BASE}/final.html`, { waitUntil: "networkidle" });
+
+// 初めて箱の前に立つと、まず口上の板が出る
+await page.waitForTimeout(400);
+if (!(await page.locator(".sheet [data-begin]").count())) {
+  problems.push("初めて箱の前に立ったとき、口上が出ない");
+} else {
+  await page.screenshot({ path: `${OUT}/6a-box-brief.png` });
+  note("写真 6a-box-brief.png");
+  await page.click("[data-begin]");
+  await page.waitForTimeout(420);
+}
 await shot("7-final");
 
 // 歯の合わない鍵を挿してみる（錠前一の鍵を、一つめの穴へ）
 await page.click('[data-key="I"]');
 await page.click('[data-hole="0"]');
-if (!(await page.locator(".notice--miss").isVisible())) problems.push("合わない鍵が挿さってしまふ");
+if (!(await page.locator(".notice--miss").isVisible())) problems.push("合わない鍵が挿さってしまう");
 
 // 正しい順に挿す
 for (const [i, id] of FINAL.order.entries()) {
@@ -143,6 +189,7 @@ for (const [i, id] of FINAL.order.entries()) {
 }
 const filled = await page.locator(".hole.is-filled").count();
 if (filled !== FINAL.order.length) problems.push(`鍵が ${filled} 本しか挿さらない`);
+if (!(await page.locator("[data-say]").count())) problems.push("鍵がそろってもことばをかけられない");
 await shot("8-final-filled");
 
 await answer(FINAL.answer);
@@ -159,6 +206,14 @@ await shot("9-clear");
 // --- 戻ってきたときの表紙 ---------------------------------------------
 await page.goto(`${BASE}/index.html`, { waitUntil: "networkidle" });
 await shot("10-cover-cleared");
+
+// --- 表紙の「そのほか」（音・読み直し・記録の始末） --------------------
+await page.click("[data-more]");
+await page.waitForTimeout(450);
+if (!(await page.locator(".sheet [data-sound-row]").count())) problems.push("表紙のそのほかに音の切り替えが無い");
+await page.screenshot({ path: `${OUT}/10a-more.png` });
+note("写真 10a-more.png");
+await shutSheet();
 
 // --- 広い画面 ---------------------------------------------------------
 await page.setViewportSize({ width: 1280, height: 900 });

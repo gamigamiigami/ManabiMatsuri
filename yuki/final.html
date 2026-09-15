@@ -47,8 +47,8 @@
 
   <div class="notice" id="notice" aria-live="polite"></div>
 
-  <div id="hints" class="hints"></div>
-  <div id="answer"></div>
+  <div id="gate" style="margin-top:22px"></div>
+  <div id="hints" class="callout-row"></div>
 
   <div class="foot">Five Keys, One Word</div>
 </main>
@@ -57,7 +57,8 @@
 import { PUZZLES, FINAL, byId, TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
 import { boot, esc, go, notice, hideNotice, sparkle, veil } from "./js/ui.js";
-import { mountAnswer } from "./js/kana.js";
+import { sheet } from "./js/modal.js";
+import { openAnswerSheet } from "./js/answer.js";
 import { mountHints } from "./js/hints.js";
 import { boxSvg, keySvg, keyholeSvg } from "./js/motif.js";
 import { thud, clack, unlock } from "./js/chime.js";
@@ -76,7 +77,7 @@ const ringEl = document.getElementById("keyring");
 const noticeEl = document.getElementById("notice");
 const noteEl = document.getElementById("holes-note");
 const pickNoteEl = document.getElementById("pick-note");
-const answerEl = document.getElementById("answer");
+const gateEl = document.getElementById("gate");
 const boxEl = document.getElementById("box");
 
 /* 鍵穴の並び。FINAL.order の錠前の鍵が、それぞれの穴に合う。 */
@@ -125,8 +126,7 @@ function paint() {
       ? "鍵を持っている。合いそうな鍵穴を選ぶ。"
       : "鍵をひとつ選んでから、鍵穴を選ぶ。（挿した鍵は、もう一度押せば抜ける）";
 
-  if (done) mountFinalAnswer();
-  else unmountFinalAnswer();
+  paintGate(done);
 }
 
 /* ------------------------------------------------------------ 鍵を選ぶ */
@@ -178,35 +178,48 @@ holesEl.addEventListener("click", (e) => {
   }
 });
 
-/* -------------------------------------------------------- 最後の答え */
-let answerMounted = false;
-function unmountFinalAnswer() {
-  if (!answerMounted) return;      // 鍵を抜いたら、答え欄も引っ込める
-  answerMounted = false;
-  answerEl.innerHTML = "";
+/* -------------------------------------------------------- 最後の答え
+   ことばをかけられるのは、五本とも挿さってから。それまでは、
+   何をすればよいかだけを札に書いておく。 */
+function paintGate(done) {
+  gateEl.innerHTML = done
+    ? `<button type="button" class="btn btn--lamp" data-say>箱に、ことばをかける</button>`
+    : `<p class="text--soft center">鍵がそろうと、ことばをかけられる。</p>`;
 }
-function mountFinalAnswer() {
-  if (answerMounted) return;
-  answerMounted = true;
-  mountAnswer(answerEl, {
+
+gateEl.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-say]")) return;
+  openAnswerSheet({
+    title: "The Box",
+    lead: `刻印を左から読んだ ${FINAL.length} 文字`,
     length: FINAL.length,
-    submitLabel: "箱に、ことばを",
-    onSubmit(value) {
-      if (store.check(value, FINAL)) {
-        store.clear();
-        unlock();
-        veil(FINAL.answer, { ms: 1800, then: () => go("clear.html") });
-      } else {
-        store.addMiss();
-        thud();
-        notice(noticeEl, "miss", "箱は黙ったままだ。刻印を、もう一度左から。");
-      }
+    submitLabel: "ことばをかける",
+    check: (v) => store.check(v, FINAL),
+    onMiss: () => { store.addMiss(); thud(); },
+    missText: "箱は黙ったままだ。刻印を、もう一度左から。",
+    onHit: () => {
+      store.clear();
+      unlock();
+      veil(FINAL.answer, { ms: 1800, then: () => go("clear.html") });
     },
   });
-}
+});
 
 mountHints(document.getElementById("hints"), { id: "FINAL", hints: FINAL.hints });
 paint();
+
+/* 初めて箱の前に立った人には、まず口上だけを渡す。
+   鍵と鍵穴を同時に差し出すと、何をする場面なのかが伝わる前に
+   手が動いてしまう。二度目からは出さない。 */
+if (!store.seen("final")) {
+  store.markSeen("final");
+  const s = sheet({
+    title: "The Box",
+    body: `<p class="quiz__body">${esc(FINAL.lead)}</p>`,
+    foot: `<button type="button" class="btn btn--lamp" data-begin>鍵を取り出す</button>`,
+  });
+  s.el.querySelector("[data-begin]").addEventListener("click", () => s.close());
+}
 boot();
 </script>
 </body>

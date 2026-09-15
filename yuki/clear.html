@@ -41,8 +41,8 @@
   </section>
 
   <div style="margin-top:22px">
-    <a class="btn btn--quiet" data-nav href="home.html">解いた謎を読み返す</a>
-    <button type="button" class="btn btn--quiet" id="again" style="margin-top:10px">記録を消して、はじめから</button>
+    <a class="btn btn--snow" data-nav href="home.html">解いた謎を読み返す</a>
+    <button type="button" class="btn btn--quiet" id="more" style="margin-top:10px">そのほか</button>
   </div>
 
   <div class="foot">The End — Snowfall Mystery</div>
@@ -53,6 +53,7 @@ import { FINAL } from "./js/puzzles.js";
 import { EPILOGUE } from "./js/story.js";
 import * as store from "./js/store.js";
 import { boot, esc } from "./js/ui.js";
+import { ask } from "./js/modal.js";
 import { boxSvg, flourishSvg } from "./js/motif.js";
 
 /* まだ開けていない人が URL で来たら、静かに錠前の間へ返す */
@@ -89,11 +90,17 @@ document.getElementById("result").innerHTML = [
     <div class="result__key">${esc(k)}</div>
   </div>`).join("");
 
-document.getElementById("again").addEventListener("click", () => {
-  if (confirm("解いた記録をすべて消します。よろしいですか。")) {
-    store.reset();
-    location.href = "index.html";
-  }
+/* 記録の始末は、押した人にだけ確かめを出す。
+   結びの画面に「消す」ボタンを据え置きにしておくと、余韻の隣に
+   取り返しのつかない戸が並ぶことになる。 */
+document.getElementById("more").addEventListener("click", () => {
+  ask({
+    title: "そのほか",
+    message: "解いた記録をすべて消して、はじめからにします。<br>時間もヒントの数も、この結びも消えます。",
+    yes: "消してはじめから",
+    no: "このままにする",
+    onYes: () => { store.reset(); location.href = "index.html"; },
+  });
 });
 
 boot();
