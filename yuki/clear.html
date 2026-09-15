@@ -42,7 +42,7 @@
 
   <div style="margin-top:22px">
     <a class="btn btn--snow" data-nav href="home.html">解いた謎を読み返す</a>
-    <button type="button" class="btn btn--quiet" id="more" style="margin-top:10px">そのほか</button>
+    <button type="button" class="btn btn--text" id="more" style="margin-top:6px">そのほか</button>
   </div>
 
   <div class="foot">The End — Snowfall Mystery</div>
@@ -67,8 +67,10 @@ document.getElementById("flourish").innerHTML = flourishSvg();
 
 /* 最後の言葉。題字と同じ組み方で、一字ずつ間を空けて置く */
 const word = document.getElementById("word");
-word.innerHTML = `<span class="title-line" data-text="${esc(FINAL.answer)}"
-  style="margin:0 auto">${esc(FINAL.answer)}</span>`;
+word.innerHTML =
+  `<span class="sr-only">${esc(FINAL.answer)}</span>` +
+  `<span class="title-line" aria-hidden="true" data-text="${esc(FINAL.answer)}"
+         style="margin:0 auto">${esc(FINAL.answer)}</span>`;
 
 /* 結びの文。プロローグと同じ間合ひで浮かび上がらせる */
 const letter = document.getElementById("letter");

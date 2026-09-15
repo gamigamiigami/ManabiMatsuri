@@ -30,7 +30,10 @@ yuki/
   css/base.css    配色・文字組・題字・ボタン・板
   css/scene.css   画面ごとの飾り
   images/         教室の写真（key visual）
+  fonts/          題字だけを切り出した書体（約 8KB）と、その使用許諾
   tools/smoke.mjs 表紙から結びまでを機械に歩かせる確認
+  tools/make-title-font.mjs 題字の書体を切り出し直す
+  tools/title-shot.mjs      題字だけを大きく撮る（組みを詰めるとき）
 ```
 
 ## 動かしてみる
@@ -141,6 +144,37 @@ figure: `<div class="quiz__figure"><img src="images/nazo1.png" alt=""></div>`,
 題字は二行に分けて持つ（表紙で段違いに置くため）。
 `SNOW.count` を `0` にすれば雪は降らない。`SOUND_DEFAULT` で音の初期値を決める。
 
+**題名を変えたら、書体も切り出し直すこと。**
+
+```bash
+node yuki/tools/make-title-font.mjs   # config.js と puzzles.js を読んで切り出す
+python3 yuki/tools/ttf2woff2.py       # 縮める（pip install fonttools brotli）
+```
+
+題字は「その字だけ」を同梱している（`fonts/title.woff2`・約 8KB）。
+顔になる字が控えの明朝に落ちると別のサイトに見えてしまうため、
+通信が死んでも題字だけは必ず出るようにしてある。
+切り出しに無い字は、CDN の書体か端末の明朝へ**一字ずつ**落ちるので、
+切り出し直しを忘れても字が消えたり崩れたりはしない（見た目が変わるだけ）。
+
+書体は Shippori Mincho B1（SIL Open Font License 1.1）。
+同梱しているので `fonts/OFL.txt` は消さないこと。
+
+### 6. 題字の見た目を触る — `css/base.css`
+
+題字は三枚の重ねでできている。`.title-line` とその擬似要素を見ること。
+
+| 重ね | 何をしているか |
+| --- | --- |
+| 地 | 白→青白の縦グラデーションを字型で抜く（`background-clip: text`） |
+| `::before` | 同じ字をぼかして後ろに敷く（雪あかり） |
+| `::after` | 同じ字を真っ白で重ね、上のほうだけ残す覆い（筆画に積もった雪） |
+
+積もりの厚みは `--snowcap` のグラデーションの位置（`0.31` / `0.5`）、
+縁の波立ちは `feTurbulence` の `baseFrequency` と `scale` で決まる。
+影を `text-shadow` ではなく `filter: drop-shadow` で落としているのは、
+字型で抜いた文字に `text-shadow` を使うと、影が字の内側へ透けて輪郭が濁るため。
+
 ## 公開する
 
 GitHub Pages で配る。このリポジトリには `main` が無く、**既定ブランチ**が配られる。
@@ -174,7 +208,10 @@ node yuki/tools/smoke.mjs /tmp/yuki-shots
   最初の一触りまで鳴らないのは、ブラウザの決まりによる。右上の鈴で消せる。
 - **拡大を禁止していない。** 小さい字が読めない人を締め出さないため、
   `maximum-scale` も `user-scalable` も殺していない。
-- **書体は Google Fonts から取っている。** 落ちても控えの明朝で出るが、
-  会場の通信が細いと題字の印象は変わる。気になるなら書体を同梱すること。
+- **題字の書体は同梱、本文の書体は Google Fonts から取っている。**
+  本文が落ちても控えの明朝で出る。書体の読み込みは `media="print"` にしてあり、
+  届くまで描画も `<script>` も止めない（会場の通信が細いときに
+  「真っ暗なまま何も出ない」事故を防ぐため。ふつうに `<link rel="stylesheet">`
+  で置くと、そこで全部が止まる）。
 - **端末の記録が消えると進みぐあいも消える。** 私用ウィンドウや、
   「サイトデータを消去」で消える。長い催しでは、そこだけ案内しておくとよい。

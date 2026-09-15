@@ -13,6 +13,23 @@
    ======================================================================== */
 
 /* ---------------------------------------------------------------------
+   題字の書体（同梱）
+
+   題字に使う字だけを切り出して置いてある（yuki/fonts/title.woff2・約 8KB）。
+   顔になる字が控えの明朝に落ちると、別のサイトに見えてしまうため。
+   ここに無い字は、CDN の書体か端末の明朝へ一字ずつ落ちる。
+   題字や大謎の答えを変えたら tools/make-title-font.mjs を走らせ直すこと。
+   Shippori Mincho B1 / SIL Open Font License 1.1（fonts/OFL.txt）
+   --------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Yuki Title';
+  src: url('../fonts/title.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------------------------------------------------------------------
    トークン
    --------------------------------------------------------------------- */
 :root {
@@ -51,11 +68,13 @@
 
   /* 書体 */
   --font-title: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  /* 題字だけは同梱した切り出しを先に見る */
+  --font-display: 'Yuki Title', 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
   --font-body:  'Zen Old Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
   --font-latin: 'Cormorant Garamond', 'Times New Roman', serif;
 
   /* 文字の大きさ（題字÷本文がおよそ3倍、見出し÷本文がおよそ1.8倍） */
-  --fs-title: clamp(24px, 7.1vw, 40px);
+  --fs-title: clamp(25px, 7.7vw, 42px);
   --fs-h1: 27px;
   --fs-h2: 19px;
   --fs-body: 15px;
@@ -67,6 +86,8 @@
 
   /* 紙と霜の粒。1枚だけ作って使い回す */
   --grain: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3"/></filter><rect width="180" height="180" filter="url(%23g)" opacity="0.36"/></svg>');
+  /* 題字に積もる雪の下端。白い帯の縁を、ゆらぎで波立たせたもの */
+  --snowcap: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" preserveAspectRatio="none"><defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.16" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G"/></filter><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white" stop-opacity="1"/><stop offset="0.31" stop-color="white" stop-opacity="1"/><stop offset="0.5" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient></defs><rect x="-20" y="-20" width="280" height="160" fill="url(%23v)" filter="url(%23w)"/></svg>');
   --frost: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="4" seed="7"/><feColorMatrix type="saturate" values="0"/></filter><rect width="320" height="320" filter="url(%23f)" opacity="0.5"/></svg>');
 
   color-scheme: dark;
@@ -187,11 +208,11 @@ body.leaving { opacity: 0; }
    ・字の上の雪あかり：擬似要素にぼかした同じ字を敷いて、後光にする。
    --------------------------------------------------------------------- */
 .title {
-  font-family: var(--font-title);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: var(--fs-title);
   line-height: 1.42;
-  letter-spacing: .085em;
+  letter-spacing: .07em;
   filter:
     drop-shadow(0 2px 8px rgba(3,6,11,.95))
     drop-shadow(0 4px 18px rgba(3,6,11,.75))
@@ -201,28 +222,40 @@ body.leaving { opacity: 0; }
   position: relative;
   display: block;
   width: fit-content;
-  white-space: nowrap;   /* 題字は折らない。折れると段違ひの組みが崩れる */
-  background-image: linear-gradient(177deg, #ffffff 0%, #f4f9ff 34%, #d3e2f2 66%, #a8c0d8 100%);
+  white-space: nowrap;   /* 題字は折らない。折れると段違いの組みが崩れる */
+  background-image: linear-gradient(177deg, #ffffff 0%, #f4f9ff 34%, #dbe8f6 66%, #b8cde3 100%);
   -webkit-background-clip: text; background-clip: text;
   color: transparent; -webkit-text-fill-color: transparent;
+  /* 字の輪郭。雪あかりの中で、字形の角を立てる */
+  -webkit-text-stroke: .5px rgba(226,240,255,.3);
 }
-/* 字のうしろの雪あかり */
+/* 一：字のうしろの雪あかり */
 .title-line::before {
   content: attr(data-text);
   position: absolute; left: 0; top: 0; z-index: -1;
   -webkit-text-fill-color: #bcdcff; color: #bcdcff;
+  -webkit-text-stroke: 0;
   filter: blur(13px);
   opacity: .5;
   pointer-events: none;
 }
-/* 字の上の縁。うっすら積もった雪の縁取り */
+/* 二：筆画の上に積もった雪
+   同じ字をもう一枚、真っ白で重ね、上のほうだけを残す覆いをかける。
+   覆いの下端は feTurbulence で波立たせてあるので、直線に切れず、
+   積もったものの縁に見える。少し上へずらして庇のように出す。 */
 .title-line::after {
   content: attr(data-text);
-  position: absolute; left: 0; top: -1px;
-  -webkit-text-fill-color: transparent; color: transparent;
-  -webkit-text-stroke: .6px rgba(255,255,255,.34);
+  position: absolute; left: 0; top: 0;
+  -webkit-text-fill-color: #ffffff; color: #ffffff;
+  -webkit-text-stroke: 0;
+  transform: translateY(-2px);
+  -webkit-mask-image: var(--snowcap); mask-image: var(--snowcap);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  filter: drop-shadow(0 2px 1.2px rgba(108,146,186,.62));
   pointer-events: none;
 }
+
 .title-sub {
   font-family: var(--font-latin);
   font-style: italic;
@@ -340,6 +373,13 @@ body.leaving { opacity: 0; }
   font-size: 13.5px; padding: 11px 16px; letter-spacing: .16em;
 }
 .btn--quiet:hover { color: var(--snow-200); border-color: rgba(190,214,238,.4); }
+
+/* 主でない戸。枠を持たせない（枠があると主な戸と同じ重さに見える） */
+.btn--text {
+  color: var(--snow-500); font-family: var(--font-body);
+  font-size: 13px; letter-spacing: .18em; padding: 12px;
+}
+.btn--text:hover { color: var(--snow-200); }
 
 .btn-row { display: flex; gap: 10px; }
 .btn-row > * { flex: 1; }

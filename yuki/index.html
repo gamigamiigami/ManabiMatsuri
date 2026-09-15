@@ -73,11 +73,14 @@ document.getElementById("keyrule").innerHTML = keyRuleSvg();
 document.getElementById("lead").textContent = t.lead;
 
 document.getElementById("title").innerHTML = `
-  <span class="cover__flake-tl">${flake(25, { seed: 1 })}</span>
-  <span class="title-line" data-text="${esc(t.title1)}">${esc(t.title1)}</span>
-  <span class="title-line" data-text="${esc(t.title2)}">${esc(t.title2)}</span>
-  <span class="cover__flake-br">${flake(18, { seed: 2 })}</span>
-  <span class="flourish cover__flourish">${flourishSvg()}</span>`;
+  <span class="sr-only">${esc(t.title1 + t.title2)}</span>
+  <span aria-hidden="true">
+    <span class="cover__flake-tl">${flake(25, { seed: 1 })}</span>
+    <span class="title-line" data-text="${esc(t.title1)}">${esc(t.title1)}</span>
+    <span class="title-line" data-text="${esc(t.title2)}">${esc(t.title2)}</span>
+    <span class="cover__flake-br">${flake(18, { seed: 2 })}</span>
+    <span class="flourish cover__flourish">${flourishSvg()}</span>
+  </span>`;
 
 /* --- 入口 -------------------------------------------------------------
    表紙で押せる主な戸は、つねに一つだけにしてある。
@@ -97,7 +100,7 @@ const main = cleared
 actions.innerHTML =
   (main.note ? `<div class="cover__resume">${main.note}</div>` : "") +
   `<a class="btn btn--lamp" data-nav href="${main.href}">${main.label}</a>` +
-  `<button type="button" class="btn btn--quiet" data-more>そのほか</button>`;
+  `<button type="button" class="btn btn--text" data-more>そのほか</button>`;
 
 document.getElementById("foot-line").textContent =
   cleared ? "The End" : started ? "Continue" : "Begin";
