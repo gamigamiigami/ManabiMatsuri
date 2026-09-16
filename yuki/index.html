@@ -11,7 +11,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="雪の降る放課後、残された鍵">
 <meta property="og:description" content="誰もいない教室に残された箱と鍵。五つの錠前を解く、雪の日の謎解き。">
-<meta property="og:image" content="images/classroom.jpg">
+<!-- 共有カードの絵は絶対 URL でないと出ない。公開先を変えたらここも直す。 -->
+<meta property="og:url" content="https://gamigamiigami.github.io/ManabiMatsuri/yuki/">
+<meta property="og:image" content="https://gamigamiigami.github.io/ManabiMatsuri/yuki/images/classroom.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,10 +102,28 @@ const main = cleared
 actions.innerHTML =
   (main.note ? `<div class="cover__resume">${main.note}</div>` : "") +
   `<a class="btn btn--lamp" data-nav href="${main.href}">${main.label}</a>` +
+  // 誰かの記録が残っているときは、「はじめから」を同じ格で並べる。
+  // 一台を何人かで回す遊び方だと、二人目がこの戸を探せないかぎり
+  // 最初の一押しで前の人の答えを見てしまう。
+  (started || cleared
+    ? `<button type="button" class="btn btn--snow" data-fresh style="margin-top:11px">はじめから（別の人が遊ぶ）</button>`
+    : "") +
   `<button type="button" class="btn btn--text" data-more>そのほか</button>`;
 
 document.getElementById("foot-line").textContent =
   cleared ? "The End" : started ? "Continue" : "Begin";
+
+/* --- はじめから（別の人が遊ぶ） -------------------------------------- */
+actions.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-fresh]")) return;
+  ask({
+    title: "はじめから",
+    message: "いま残っている記録を消して、最初から始めます。<br>前の人の進みぐあいと答えは消えます。",
+    yes: "消してはじめる",
+    no: "やめておく",
+    onYes: () => { store.reset(); location.href = "prologue.html"; },
+  });
+});
 
 /* --- そのほか（音・読み直し・記録の始末） ---------------------------- */
 actions.addEventListener("click", (e) => {

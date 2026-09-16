@@ -49,7 +49,7 @@
 </main>
 
 <script type="module">
-import { FINAL } from "./js/puzzles.js";
+import { FINAL, TOTAL } from "./js/puzzles.js";
 import { EPILOGUE } from "./js/story.js";
 import * as store from "./js/store.js";
 import { boot, esc } from "./js/ui.js";
@@ -62,7 +62,7 @@ if (!store.isCleared()) {
   await new Promise(() => {});
 }
 
-document.getElementById("box").innerHTML = boxSvg(5, 5);
+document.getElementById("box").innerHTML = boxSvg(TOTAL, TOTAL);
 document.getElementById("flourish").innerHTML = flourishSvg();
 
 /* 最後の言葉。題字と同じ組み方で、一字ずつ間を空けて置く */
@@ -81,11 +81,21 @@ EPILOGUE.forEach((t, i) => {
   letter.appendChild(p);
 });
 
+/* 結びの文も、ひと触り（か何かのキー）で全部出せるようにする。
+   はじめの手紙と同じ作法をそろえる。 */
+function showAll() {
+  letter.querySelectorAll("p").forEach((p) => { p.style.animationDelay = "0s"; });
+  document.removeEventListener("pointerdown", showAll);
+  document.removeEventListener("keydown", showAll);
+}
+document.addEventListener("pointerdown", showAll, { once: true });
+document.addEventListener("keydown", showAll, { once: true });
+
 /* 記録 */
 document.getElementById("result").innerHTML = [
   ["かかった時間", store.elapsedText()],
   ["ひらいたヒント", `${store.hintTotal()}`],
-  ["まちがえた数", `${store.missCount()}`],
+  ["ためした数", `${store.missCount()}`],
 ].map(([k, v]) => `
   <div class="result__cell">
     <div class="result__num">${esc(v)}</div>

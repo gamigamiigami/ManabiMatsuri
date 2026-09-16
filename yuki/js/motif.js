@@ -22,8 +22,9 @@ export function keySvg(bits = [2, 2, 2], kana = "", opts = {}) {
       return `<rect x="${104 + i * 11}" y="26" width="6.4" height="${hh}" rx="1.6"/>`;
     })
     .join("");
+  const w = Math.max(152, 104 + bits.length * 11 + 8);
   return `
-<svg viewBox="0 0 152 50" role="img" aria-hidden="true">
+<svg viewBox="0 0 ${w} 50" role="img" aria-hidden="true">
   <defs>
     <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="currentColor" stop-opacity="1"/>
@@ -32,7 +33,7 @@ export function keySvg(bits = [2, 2, 2], kana = "", opts = {}) {
   </defs>
   <g fill="url(#${gid})">
     <circle cx="26" cy="23" r="16"/>
-    <rect x="38" y="19.6" width="98" height="7" rx="2.6"/>
+    <rect x="38" y="19.6" width="${w - 54}" height="7" rx="2.6"/>
     <rect x="96" y="13" width="4.6" height="20" rx="1.7"/>
     ${teeth}
     <circle cx="26" cy="4.4" r="2.6"/>
@@ -48,20 +49,28 @@ export function keySvg(bits = [2, 2, 2], kana = "", opts = {}) {
 }
 
 /* --------------------------------------------------------------- 鍵穴
-   箱の前板に彫られた歯型。頭（円い柄）は描かず、歯のところだけを大きく写す。
-   小さな札の中で「高い低いの並び」が読み取れることが、この絵の役目。 */
+   箱の前板に彫られた歯型。ここは鍵の「差し込む側」をそのまま写す。
+
+   ■ 直したこと
+   　以前は円い頭と長い軸まで描いていたので、鍵穴なのに鍵の絵に見え、
+   　しかも鍵の側にだけ襟（軸をまたぐ背の高い棒）があったため、
+   　「鍵は棒が四本、鍵穴は三本」に見えていた。見くらべる遊びなのに
+   　見くらべる二つの形が違う、という矛盾になっていた。
+   　いまは襟と歯だけを、鍵と同じ寸法・同じ間隔で彫ってある。 */
 export function keyholeSvg(bits = [2, 2, 2]) {
   const teeth = bits
     .map((h, i) => {
-      const hh = 4.5 + (h - 1) * 4.8;      // 1→4.5, 2→9.3, 3→14.1
-      return `<rect x="${15 + i * 10}" y="12" width="6.4" height="${hh}" rx="1.5"/>`;
+      const hh = 5 + (h - 1) * 5.5;        // keySvg の歯とまったく同じ高さ
+      return `<rect x="${14 + i * 11}" y="20" width="6.4" height="${hh}" rx="1.6"/>`;
     })
     .join("");
+  // 歯の本数に合わせて枠を広げる。三つ以外にしても外へはみ出さない。
+  const w = 14 + bits.length * 11 + 4;
   return `
-<svg viewBox="0 0 46 30" role="img" aria-hidden="true">
+<svg viewBox="0 0 ${w} 42" role="img" aria-hidden="true">
   <g fill="currentColor">
-    <circle cx="7" cy="8.6" r="6"/>
-    <rect x="7" y="4.8" width="37" height="7.6" rx="2.4"/>
+    <rect x="0" y="13.4" width="${w - 6}" height="7" rx="2.4"/>
+    <rect x="6" y="6.8" width="4.6" height="20" rx="1.7"/>
     ${teeth}
   </g>
 </svg>`;
@@ -86,10 +95,18 @@ export function lockSvg(open = false) {
 
    lidOpen を渡さなければ「全部そろったら開く」。大謎の画面では、
    言葉をかけるまで閉じたままにしたいので false を明示して使う。 */
-export function boxSvg(openCount = 0, total = 5, opts = {}) {
+export function boxSvg(open = 0, total = 5, opts = {}) {
+  // open には本数（数）でも、どの穴が点くかの並び（真偽の配列）でも渡せる。
+  // 並びで渡すのは、二番と三番を解いた人の箱が「左から二つ」点いて
+  // しまわないようにするため。並べ替えが本番の謎なので、
+  // ここで位置の嘘をつくと、並びに意味があるのか分からなくなる。
+  const lits = Array.isArray(open)
+    ? Array.from({ length: total }, (_, i) => !!open[i])
+    : Array.from({ length: total }, (_, i) => i < open);
+  const openCount = lits.filter(Boolean).length;
   const { lidOpen = openCount >= total } = opts;
   const holes = Array.from({ length: total }, (_, i) => {
-    const lit = i < openCount;
+    const lit = lits[i];
     const span = Math.min(34, 150 / Math.max(total - 1, 1));
     const x = 130 + (i - (total - 1) / 2) * span;
     return `

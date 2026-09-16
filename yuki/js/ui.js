@@ -8,6 +8,13 @@ import { startSnow } from "./snow.js";
 import { soundOn, setSound } from "./store.js";
 import { flakeSvg } from "./motif.js";
 
+/** 小さな数を漢数字にする。画面の言葉で「5本」と出したくないため。
+ *  十以上は素の数字に落とす（謎の数がそこまで増える作りではない）。 */
+export function kansuji(n) {
+  const K = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  return K[n] !== undefined ? K[n] : String(n);
+}
+
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

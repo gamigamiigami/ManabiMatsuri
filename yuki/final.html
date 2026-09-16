@@ -30,7 +30,7 @@
 
   <section class="panel box-final">
     <div class="quiz__no">
-      <hr class="rule"><span class="label label--amber">大謎</span><hr class="rule">
+      <hr class="rule"><span class="label label--amber">さいごの謎</span><hr class="rule">
     </div>
     <h1 class="h1 quiz__title center" id="title"></h1>
     <p class="quiz__body" id="lead" style="text-align:left"></p>
@@ -38,6 +38,9 @@
     <div class="box-final__art" id="box" style="margin-top:16px"></div>
     <div class="holes" id="holes"></div>
     <p class="text--soft center" id="holes-note" style="margin-top:6px"></p>
+    <!-- 合図は鍵穴のすぐ下に置く。画面の下端へ流すと、
+         小さい画面では震えと音だけが返って理由が伝わらない。 -->
+    <div class="notice" id="notice" aria-live="polite"></div>
 
     <hr class="rule" style="margin:22px 0 16px">
     <p class="label center" style="margin-bottom:12px">手持ちの鍵</p>
@@ -45,18 +48,16 @@
     <p class="fig-note" id="pick-note" style="margin-top:12px"></p>
   </section>
 
-  <div class="notice" id="notice" aria-live="polite"></div>
-
   <div id="gate" style="margin-top:22px"></div>
   <div id="hints" class="callout-row"></div>
 
-  <div class="foot">Five Keys, One Word</div>
+  <div class="foot" id="foot"></div>
 </main>
 
 <script type="module">
 import { PUZZLES, FINAL, byId, TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
-import { boot, esc, go, notice, hideNotice, sparkle, veil } from "./js/ui.js";
+import { boot, esc, go, notice, hideNotice, sparkle, veil, kansuji } from "./js/ui.js";
 import { sheet } from "./js/modal.js";
 import { openAnswerSheet } from "./js/answer.js";
 import { mountHints } from "./js/hints.js";
@@ -95,14 +96,16 @@ function paint() {
   const done = placedCount() >= HOLES.length;
 
   // 言葉をかけるまでは蓋は閉じたまま。灯だけが増えていく。
-  boxEl.innerHTML = boxSvg(placedCount(), HOLES.length, { lidOpen: false });
+  boxEl.innerHTML = boxSvg(
+    HOLES.map((_, i) => !!map[i]), HOLES.length, { lidOpen: false });
 
   holesEl.innerHTML = HOLES.map((p, i) => {
     const inId = map[i];
     const fitted = byId(inId);
     return `
       <button type="button" class="hole ${fitted ? "is-filled" : ""} ${picked && !fitted ? "is-target" : ""}"
-              data-hole="${i}" aria-label="${i + 1}つめの鍵穴">
+              data-hole="${i}"
+              aria-label="${i + 1}つめの鍵穴${fitted ? `　${fitted.keyKana} の鍵が挿さっている。押すと抜く` : ""}">
         ${fitted
           ? `<div class="hole__kana">${esc(fitted.keyKana)}</div>`
           : keyholeSvg(p.bits)}
@@ -112,13 +115,14 @@ function paint() {
 
   ringEl.innerHTML = PUZZLES.map((p) => `
     <button type="button" class="keycard ${picked === p.id ? "is-picked" : ""} ${used.has(p.id) ? "is-used" : ""}"
-            data-key="${esc(p.id)}" aria-label="錠前${p.no}の鍵 ${p.keyKana}">
+            data-key="${esc(p.id)}" ${used.has(p.id) ? "disabled" : ""}
+            aria-label="錠前${p.no}の鍵 ${p.keyKana}${used.has(p.id) ? "（挿し終えた）" : ""}">
       ${keySvg(p.bits, p.keyKana)}
-      <div class="keycard__label">Lock ${p.id}</div>
+      <div class="keycard__label">${esc(p.keyKana)}</div>
     </button>`).join("");
 
   noteEl.textContent = done
-    ? "五本とも挿さった。刻印を、左から読む。"
+    ? `${kansuji(HOLES.length)}本とも挿さった。`
     : `挿さった鍵 ${placedCount()} ／ ${HOLES.length}`;
   pickNoteEl.textContent = done
     ? "鍵はすべて挿した。あとは、箱にことばをかけるだけ。"
@@ -171,10 +175,12 @@ holesEl.addEventListener("click", (e) => {
     const filled = holesEl.querySelector(`[data-hole="${i}"]`);
     if (filled) sparkle(filled);
   } else {
+    // 合わない鍵も誤答として数える。数えないと、総当たりが無料になる。
+    store.addMiss();
     thud();
     b.classList.add("shake");
     setTimeout(() => b.classList.remove("shake"), 500);
-    notice(noticeEl, "miss", "歯の形が合わない。高い低いの並びを見くらべる。");
+    notice(noticeEl, "miss", "歯の形が合わない。歯の高い低いの並びを、見くらべてみよう。");
   }
 });
 
@@ -187,23 +193,29 @@ function paintGate(done) {
     : `<p class="text--soft center">鍵がそろうと、ことばをかけられる。</p>`;
 }
 
+let finalDraft = "";
 gateEl.addEventListener("click", (e) => {
   if (!e.target.closest("[data-say]")) return;
   openAnswerSheet({
-    title: "The Box",
-    lead: `刻印を左から読んだ ${FINAL.length} 文字`,
+    title: "さいごの謎",
+    lead: `${FINAL.length} 文字`,
     length: FINAL.length,
     submitLabel: "ことばをかける",
+    initial: finalDraft,
+    onChange: (v) => { finalDraft = v; },
     check: (v) => store.check(v, FINAL),
     onMiss: () => { store.addMiss(); thud(); },
-    missText: "箱は黙ったままだ。刻印を、もう一度左から。",
+    missText: "箱は黙ったままだ。刻印を、左からもう一度。",
     onHit: () => {
       store.clear();
       unlock();
+      notice(noticeEl, "hit", "錠がまわった。");
       veil(FINAL.answer, { ms: 1800, then: () => go("clear.html") });
     },
   });
 });
+
+document.getElementById("foot").textContent = `${HOLES.length} Keys, One Word`;
 
 mountHints(document.getElementById("hints"), { id: "FINAL", hints: FINAL.hints });
 paint();

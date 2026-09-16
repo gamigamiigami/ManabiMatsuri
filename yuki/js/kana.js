@@ -64,17 +64,25 @@ function cycleSmall(c) {
  * @param {Function} opts.onSubmit      答えの文字列を受け取る
  * @param {HTMLElement} [opts.footHost] 決定ボタン一式を別の場所へ移したいとき
  *        （シートの足元に据えて、かな盤を繰っても隠れないようにする）
+ * @param {string}   [opts.initial]  打ちかけの続きから始めるとき
+ * @param {Function} [opts.onChange] 一字入るたびに、いまの文字列を渡す（預け先用）
+ * @param {Function} [opts.onFull]   全部埋まっているのに押されたとき
  * @returns {{value:Function, clear:Function, shake:Function}}
  */
-export function mountAnswer(host, { length = 4, submitLabel = "こたえる", onSubmit, footHost } = {}) {
+export function mountAnswer(host, {
+  length = 4, submitLabel = "こたえる", onSubmit, footHost,
+  initial = "", onChange, onFull,
+} = {}) {
   const chars = new Array(length).fill("");
-  let cursor = 0;
+  [...initial].slice(0, length).forEach((c, i) => { chars[i] = c; });
+  // 続きから始めるときは、まだ埋まっていない最初のマスに立つ
+  let cursor = Math.min(chars.findIndex((c) => !c) === -1 ? length - 1 : chars.findIndex((c) => !c), length - 1);
   let gyoOpen = -1;   // -1 なら行の盤、0以上ならその行の段の盤
 
   host.innerHTML = `
     <div class="answer">
-      <div class="answer__cells" role="group" aria-label="答え">
-        ${chars.map((_, i) => `<button type="button" class="cell" data-cell="${i}" aria-label="${i + 1}文字目"></button>`).join("")}
+      <div class="answer__cells" role="group" aria-label="答え" aria-live="polite">
+        ${chars.map((_, i) => `<button type="button" class="cell" data-cell="${i}" aria-label="${i + 1}文字目 空"></button>`).join("")}
       </div>
       <div class="pad" data-pad-wrap>
         <div class="pad__head"><span data-pad-label>行をえらぶ</span></div>
@@ -102,6 +110,9 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
       c.textContent = chars[i];
       c.classList.toggle("is-here", i === cursor);
       c.classList.toggle("is-filled", !!chars[i]);
+      // aria-label は中身を置き換えてしまうので、入れた字を自分で足す。
+      // 置きっぱなしだと、読み上げでは永久に「1文字目」としか聞こえない。
+      c.setAttribute("aria-label", chars[i] ? `${i + 1}文字目 ${chars[i]}` : `${i + 1}文字目 空`);
     });
     const full = chars.every((c) => c);
     submitEl.disabled = !full;
@@ -148,16 +159,25 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
   };
 
   function put(c) {
+    // 全部埋まっているのに押されたとき、黙って最後のマスを書き換えない。
+    // 打ち間違いに気づけないので、断ってから直してもらう。
+    if (chars.every((x) => x) && chars[cursor]) {
+      shakeCells();
+      if (onFull) onFull();
+      return;
+    }
     if (cursor >= length) cursor = length - 1;
     chars[cursor] = c;
     if (cursor < length - 1) cursor++;
     paintCells();
+    if (onChange) onChange(chars.join(""));
   }
 
   function back() {
     if (chars[cursor]) { chars[cursor] = ""; }
     else if (cursor > 0) { cursor--; chars[cursor] = ""; }
     paintCells();
+    if (onChange) onChange(chars.join(""));
   }
 
   /* ---------------------------------------------------------------- 結線 */
@@ -201,13 +221,18 @@ export function mountAnswer(host, { length = 4, submitLabel = "こたえる", on
   paintCells();
   paintPad();
 
+  function shakeCells() {
+    cellsEl.classList.remove("shake");
+    void cellsEl.offsetWidth;            // 再生し直すために一度読む
+    cellsEl.classList.add("shake");
+  }
+
   return {
     value: () => chars.join(""),
-    clear() { chars.fill(""); cursor = 0; rawInput.value = ""; paintCells(); },
-    shake() {
-      cellsEl.classList.remove("shake");
-      void cellsEl.offsetWidth;          // 再生し直すために一度読む
-      cellsEl.classList.add("shake");
+    clear() {
+      chars.fill(""); cursor = 0; rawInput.value = ""; paintCells();
+      if (onChange) onChange("");
     },
+    shake: shakeCells,
   };
 }

@@ -54,7 +54,9 @@ export function reset() {
   write();
 }
 
-/* ------------------------------------------------------------ 進みぐあい */
+/* ------------------------------------------------------------ 進みぐあい
+   時計は「最初の謎の画面に入ったとき」から回す。表紙を開いた時刻から
+   数えると、一週間前にちょっと覗いただけの端末で「168時間」と出る。 */
 export function begin() {
   const s = read();
   if (!s.startedAt) {
@@ -72,6 +74,7 @@ export function solve(id) {
   const s = read();
   if (!s.solved[id]) {
     s.solved[id] = Date.now();
+    if (!s.startedAt) s.startedAt = Date.now();
     write();
   }
 }
@@ -153,7 +156,11 @@ export function elapsedMs() {
 export function elapsedText() {
   const ms = elapsedMs();
   const min = Math.floor(ms / 60000);
+  if (min < 1) return "1分たらず";            // 0分 と出ると壊れて見える
   const h = Math.floor(min / 60);
+  // 何時間も置いてから戻ってきた人に「168時間」と出しても意味がない。
+  // 記録は余韻のためのものなので、長すぎるときは数を出さない。
+  if (h >= 6) return "ゆっくり";
   return h > 0 ? `${h}時間${String(min % 60).padStart(2, "0")}分` : `${min}分`;
 }
 

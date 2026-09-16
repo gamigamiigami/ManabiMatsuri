@@ -33,6 +33,7 @@
     <div class="box-stage__count" id="count"></div>
   </div>
 
+  <p class="text--soft center" id="lead-note" style="margin:16px 0 4px"></p>
   <ul class="locks" id="locks"></ul>
 
   <div id="gate" style="margin-top:22px"></div>
@@ -41,22 +42,24 @@
 
   <div id="debug"></div>
 
-  <div class="foot">Five Locks</div>
+  <div class="foot" id="foot"></div>
 </main>
 
 <script type="module">
 import { CONFIG } from "./js/config.js";
 import { PUZZLES, TOTAL } from "./js/puzzles.js";
 import * as store from "./js/store.js";
-import { boot, esc } from "./js/ui.js";
+import { boot, esc, kansuji } from "./js/ui.js";
 import { boxSvg, lockSvg } from "./js/motif.js";
 import { sheet } from "./js/modal.js";
 
-store.begin();
-
 const solved = store.solvedCount();
-// 蓋は、最後の言葉をかけるまで閉じたまま
-document.getElementById("box").innerHTML = boxSvg(solved, TOTAL, { lidOpen: store.isCleared() });
+// 蓋は、最後の言葉をかけるまで閉じたまま。
+// 灯りは「何本解いたか」ではなく「どの錠前が開いたか」で点す。
+// 二番と三番を解いた人の箱が左から二つ点くと、並びに意味があるのか
+// 分からなくなる（並べ替えが本番の謎なので、ここで嘘をつかない）。
+document.getElementById("box").innerHTML = boxSvg(
+  PUZZLES.map((p) => store.isSolved(p.id)), TOTAL, { lidOpen: store.isCleared() });
 document.getElementById("count").innerHTML =
   `鍵 <b>${solved}</b> ／ ${TOTAL}`;
 
@@ -71,7 +74,7 @@ document.getElementById("locks").innerHTML = PUZZLES.map((p) => {
       <span class="lock__no">${esc(p.no)}</span>
       <span class="lock__body">
         <span class="lock__name">${esc(p.title)}</span>
-        <span class="lock__state">${open ? "unlocked" : "locked"}</span>
+        <span class="lock__state">${open ? "開いた" : "ひらく"}</span>
       </span>
       <span class="lock__mark">
         ${open ? `<span class="lock__kana">${esc(p.keyKana)}</span>` : lockSvg(false)}
@@ -88,15 +91,17 @@ if (store.isCleared()) {
     <a class="btn btn--quiet" data-nav href="final.html" style="margin-top:10px">箱をもう一度ながめる</a>`;
 } else if (solved >= TOTAL) {
   gate.innerHTML = `
-    <p class="text--soft center" style="margin-bottom:12px">五本そろった。机の上の箱へ戻ろう。</p>
+    <p class="text--soft center" style="margin-bottom:12px">${kansuji(TOTAL)}本そろった。机の上の箱へ戻ろう。</p>
     <a class="btn btn--lamp" data-nav href="final.html">箱の前に立つ</a>`;
 } else {
-  gate.innerHTML = `
-    <p class="text--soft center">
-      あと <span class="amber">${TOTAL - solved}</span> 本。<br>
-      錠前を選ぶと、その謎が開く。
-    </p>`;
+  gate.innerHTML = "";
 }
+// 「何をすればいいか」は一覧の上に置く。下に置くと画面の外になる。
+document.getElementById("lead-note").innerHTML = store.isCleared()
+  ? "解いた謎は、いつでも読み返せる。"
+  : solved >= TOTAL
+    ? `${kansuji(TOTAL)}本そろった。`
+    : `錠前をひとつ選ぶと、その謎が開く。あと <span class="amber">${TOTAL - solved}</span> 本。`;
 
 /* --- あそびかた -------------------------------------------------------
    初めて錠前の間に来た人には、こちらから一度だけ開く。二度目からは
@@ -104,9 +109,10 @@ if (store.isCleared()) {
 const HOWTO = [
   "錠前をひとつ選ぶと、その謎が開く。",
   "答えは「こたえる」を押してから、画面の中のかな盤で入れる。",
+  "点々（が・ぱ）と小さい字は、先に「か」「つ」を入れてから「゛゜」「小」を押す。",
   "行きづまったら「ヒント」。前を開くまで、次は開かない。",
   "解けると鍵が一本。柄には字が一つ刻まれている。",
-  "五本そろえたら、机の上の箱へ戻る。",
+  "鍵がぜんぶそろったら、机の上の箱へ戻る。",
 ];
 
 function openHowto() {
@@ -154,6 +160,8 @@ if (debugOn) {
     location.reload();
   });
 }
+
+document.getElementById("foot").textContent = `${TOTAL} Locks`;
 
 boot();
 </script>

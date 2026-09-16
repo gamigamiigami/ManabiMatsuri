@@ -32,7 +32,9 @@
     <div class="letter__seal" id="seal"></div>
   </div>
 
-  <div id="after" style="margin-top:22px;opacity:0;transition:opacity .8s ease">
+  <!-- 出そろうまでは、見えないだけでなく触れない・読み上げない状態にする。
+       opacity だけだと、見えないリンクに Tab で焦点が乗ってしまう。 -->
+  <div id="after" style="margin-top:22px;opacity:0;visibility:hidden;transition:opacity .8s ease">
     <a class="btn btn--lamp" data-nav href="home.html">錠前の間へ</a>
   </div>
 
@@ -71,16 +73,24 @@ PROLOGUE_END.forEach((t) => letter.appendChild(para(t)));
 
 /* 全部出そろってから、先へ進む戸を開ける */
 const wait = (0.25 + i * STEP + 0.6) * 1000;
-setTimeout(() => { document.getElementById("after").style.opacity = "1"; }, wait);
+const openGate = () => {
+  const el = document.getElementById("after");
+  el.style.visibility = "visible";
+  el.style.opacity = "1";
+};
+setTimeout(openGate, wait);
 
-/* 読み飛ばしたい人のために、画面をひと触りで全部出す */
-document.addEventListener("pointerdown", function skip() {
+/* 読み飛ばしたい人のために、ひと触り（または何かのキー）で全部出す。
+   触る操作だけにしておくと、キーボードの人は十秒待たされる。 */
+function skipAll() {
   letter.querySelectorAll("p").forEach((p) => { p.style.animationDelay = "0s"; });
-  document.getElementById("after").style.opacity = "1";
-  document.removeEventListener("pointerdown", skip);
-}, { once: true });
+  openGate();
+  document.removeEventListener("pointerdown", skipAll);
+  document.removeEventListener("keydown", skipAll);
+}
+document.addEventListener("pointerdown", skipAll, { once: true });
+document.addEventListener("keydown", skipAll, { once: true });
 
-store.begin();
 store.markPrologue();
 boot();
 </script>

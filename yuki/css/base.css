@@ -78,7 +78,7 @@
   --fs-h1: 27px;
   --fs-h2: 19px;
   --fs-body: 15px;
-  --fs-small: 12.5px;
+  --fs-small: 13.5px;
   --fs-label: 11px;
 
   /* 面の幅（386px の実機を基準に、手に持ったときの一枚として組む） */
@@ -126,6 +126,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   outline-offset: 3px;
   border-radius: 2px;
 }
+/* 板そのもの（tabindex="-1"）に焦点が乗ることがある。読み上げのために
+   焦点は必要だが、枠まで出ると本文より強い線がパネルを囲んでしまう。 */
+[role="dialog"]:focus-visible { outline: none; }
 
 /* 読み上げ専用 */
 .sr-only {
@@ -142,7 +145,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .bg {
   position: fixed; inset: 0; z-index: 0;
   background:
-    linear-gradient(180deg, rgba(5,8,12,.22) 0%, rgba(5,8,12,.34) 34%, rgba(5,8,12,.86) 74%, rgba(4,6,10,.97) 100%),
+    /* 下端まで塗り潰さない。ここには机と、その上の箱と鍵が写っている。
+       内側の画面をさらに沈めるのは body.dim の役目に任せる。 */
+    linear-gradient(180deg, rgba(5,8,12,.22) 0%, rgba(5,8,12,.3) 34%, rgba(5,8,12,.5) 72%, rgba(5,8,12,.4) 100%),
     url('../images/classroom.jpg') center 38% / cover no-repeat,
     var(--night-950);
   filter: saturate(1.04) contrast(1.06) brightness(.94);
@@ -367,6 +372,14 @@ body.leaving { opacity: 0; }
 }
 .btn--snow:hover { border-color: rgba(216,234,252,.62); box-shadow: 0 0 26px rgba(150,196,245,.2), inset 0 1px 0 rgba(226,240,255,.22); }
 
+/* 取り返しのつかない操作。琥珀（＝進む色）は使わない */
+.btn--undo {
+  color: #f0c8d2;
+  background: linear-gradient(180deg, rgba(90,26,42,.5), rgba(24,12,17,.6));
+  border: 1px solid rgba(155,47,75,.7);
+}
+.btn--undo:hover { border-color: var(--ribbon-400); background: linear-gradient(180deg, rgba(110,32,52,.6), rgba(30,14,20,.65)); }
+
 .btn--quiet {
   color: var(--snow-400);
   border: 1px solid rgba(150,176,202,.2);
@@ -388,19 +401,29 @@ body.leaving { opacity: 0; }
    頭と足
    --------------------------------------------------------------------- */
 .head {
-  display: flex; align-items: center; gap: 12px;
-  padding: 16px 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0 12px;
 }
 .head__back {
   display: flex; align-items: center; gap: .45em;
-  font-size: 13px; letter-spacing: .12em; color: var(--snow-400);
-  padding: 6px 2px;
+  min-height: 44px;                    /* 指で押せる高さを確保する */
+  font-size: 13.5px; letter-spacing: .12em; color: var(--snow-400);
+  padding: 6px 4px;
 }
 .head__back:hover { color: var(--snow-100); }
-.head__title { flex: 1; text-align: center; }
+/* 見出しは、戻る文字列の残り幅ではなくページの中心に置く。
+   flex:1 のままだと「錠前の間」と「Lock I」で軸が 15px 動く。 */
+.head {
+  position: relative;
+}
+.head__title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  text-align: center; pointer-events: none;
+  max-width: 55%;
+}
 .head__tools { display: flex; gap: 6px; }
 .icon-btn {
-  width: 34px; height: 34px; display: grid; place-items: center;
+  width: 44px; height: 44px; display: grid; place-items: center;
   border: 1px solid rgba(150,176,202,.22); border-radius: 50%;
   color: var(--snow-400);
   transition: color .2s ease, border-color .2s ease, box-shadow .3s ease;
@@ -447,6 +470,9 @@ body.leaving { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
+    /* 遅れも消す。消さないと「動かないまま九秒かけて一段落ずつ出る」
+       ことになり、動きを減らしたい人ほど長く空白を見せられる。 */
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }

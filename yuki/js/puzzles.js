@@ -57,11 +57,11 @@ export const PUZZLES = [
   {
     id: "I",
     no: "一",
-    title: "ほどけたリボン",
+    title: "ロッカーの名札",
     lead:
       "窓ぎわのロッカーに、名札が三枚ならんでいた。\n" +
-      "雪の積もった字は、濁って読む。\n" +
-      "○のついた字を、番号の順につなげ。",
+      "雪の積もった字には、点々（゛）がつく。\n" +
+      "○のついた字を、番号の順につなげよう。",
     figure: `
       <div class="fig">
         <div class="fig-cards">
@@ -79,7 +79,7 @@ export const PUZZLES = [
             <div class="fig-card__word">みか<em>ん</em></div>
           </div>
         </div>
-        <p class="fig-note">○ ＝ 拾う字　　❄ ＝ 雪が積もった字</p>
+        <p class="fig-note">○ ＝ 使う字　　❄ ＝ 雪が積もった字</p>
       </div>`,
     answer: "りぼん",
     accept: ["リボン"],
@@ -138,10 +138,10 @@ export const PUZZLES = [
   {
     id: "III",
     no: "三",
-    title: "雪の上の足あと",
+    title: "校庭の雪",
     lead:
-      "校庭の雪に、四つの足あとが点いていた。\n" +
-      "それぞれ二つの数を踏んでいる。\n" +
+      "校庭の雪に、四つのくぼみがついていた。\n" +
+      "どれも二つの数を踏んでいる。\n" +
       "左の数が行、右の数が段。",
     figure: `
       <div class="fig">
@@ -170,11 +170,11 @@ export const PUZZLES = [
   {
     id: "IV",
     no: "四",
-    title: "音楽室の合わせ字",
+    title: "黒板の部品",
     lead:
       "音楽室の黒板に、ばらばらの部品が書かれていた。\n" +
       "組み立てると、二文字の言葉になる。\n" +
-      "読みをひらがなで答えよ。",
+      "その読みを、ひらがなで書こう。",
     figure: `
       <div class="fig">
         <div class="fig-kanji">
@@ -209,7 +209,7 @@ export const PUZZLES = [
     title: "落とし物の帳面",
     lead:
       "職員室の前に、落とし物の帳面が開いたままだった。\n" +
-      "拾われた時刻の早い順に、頭の音をつなげ。",
+      "拾われた時刻の早い順に、頭の音をつなげよう。",
     figure: `
       <div class="fig">
         <div class="fig-list">
@@ -243,7 +243,7 @@ export const FINAL = {
   title: "五つの鍵",
   lead:
     "箱の前板に、鍵穴が五つ。\n" +
-    "歯の形の合う鍵を、左から順に挿す。\n" +
+    "歯の形の合う鍵を、それぞれの穴にさす。\n" +
     "並んだ刻印が、箱にかける言葉になる。",
   order: ["III", "I", "IV", "V", "II"],
   answer: "ありがとう",

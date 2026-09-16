@@ -7,19 +7,23 @@
 /* =======================================================================
    I. 表紙
    ======================================================================= */
-.cover { justify-content: flex-end; padding-bottom: 10px; }
+/* 下に帯を空けておく。元絵の主役——机の上の箱と、その横の鍵——が
+   写っているのはこの帯で、ここを文字とボタンで埋めると、
+   この作品が何の絵から始まったのか一度も見えないまま終わる。 */
+.cover { justify-content: flex-end; padding-bottom: 128px; }
 .cover__mark { text-align: center; padding-top: 26px; }
 /* 題字を下へ押し下げる仕切り。上の余白のほうを大きく取って、
    絵（窓と机）を見せる場所を残す。 */
-.cover__spacer { flex: 1.7; min-height: 40px; }
+.cover__spacer { flex: 1.35; min-height: 32px; }
 
 /* 題字のまわり。一行目を左、二行目を少し右へ落として段をつける。
    結晶は題字の塊に対して置く（行に対して置くと、字数を変えたとたんに
    画面の外へはみ出す）。 */
 .cover__title {
-  position: relative; margin: 0 0 16px; padding: 4px 26px 0 28px;
-  /* 題字の裏に薄い闇を敷く。窓が明るい日でも、字が地に負けないように */
-  background: radial-gradient(ellipse 78% 118% at 46% 52%, rgba(4,7,12,.52), transparent 72%);
+  position: relative; margin: 0 0 14px; padding: 16px 30px 12px 32px;
+  /* 題字の裏に薄い闇を敷く。窓が明るい日でも、字が地に負けないように。
+     楕円が箱の縁で切れると四角い影に見えるので、内側で消えきる大きさに取る。 */
+  background: radial-gradient(ellipse 66% 74% at 46% 50%, rgba(4,7,12,.46), transparent 78%);
 }
 .cover__title .title-line + .title-line { margin-left: 1.05em; margin-top: .06em; }
 .cover__flake-tl { position: absolute; left: 0; top: 0; width: 25px; }
@@ -27,7 +31,8 @@
 .cover__flourish { width: min(216px, 62%); margin: 4px 12px 0 auto; }
 .cover__sub { margin-top: 14px; text-align: right; padding-right: 8px; }
 
-.cover__keyline { display: flex; align-items: center; gap: 12px; margin: 26px 0 22px; }
+body.cover-page .foot { display: none; }
+.cover__keyline { display: flex; align-items: center; gap: 12px; margin: 22px 0 20px; }
 .cover__keyline .rule { flex: 1; }
 .cover__keyline svg { width: 76px; color: rgba(226,201,138,.85); filter: drop-shadow(0 0 10px rgba(226,180,110,.35)); }
 
@@ -37,7 +42,12 @@
 /* 表紙だけは絵を沈めない。かわりに下端から夜が上がってくる */
 body.cover-page .bg::before {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, transparent 28%, rgba(5,8,12,.5) 50%, rgba(5,8,12,.82) 70%, rgba(5,8,12,.86) 88%, rgba(4,6,10,.94) 100%);
+  /* いちばん濃いのは真ん中（題字と本文の後ろ）。下端はむしろ緩めて、
+     机の上の箱と鍵が見えるようにする。 */
+  background: linear-gradient(180deg,
+    rgba(5,8,12,.58) 0%, rgba(5,8,12,.22) 13%, transparent 30%,
+    rgba(5,8,12,.5) 50%, rgba(5,8,12,.7) 64%, rgba(5,8,12,.62) 78%,
+    rgba(5,8,12,.34) 88%, rgba(5,8,12,.26) 100%);
 }
 
 /* 進みぐあいの小さな札 */
@@ -55,7 +65,7 @@ body.cover-page .bg::before {
   margin-top: 8px;
   padding: 30px 24px 26px;
   background:
-    linear-gradient(180deg, rgba(62,52,42,.58), rgba(20,20,22,.8)),
+    linear-gradient(180deg, rgba(58,49,40,.95), rgba(19,19,21,.97)),
     var(--grain);
   border: 1px solid rgba(226,196,148,.22);
   box-shadow: 0 22px 50px rgba(3,6,10,.6), inset 0 1px 0 rgba(255,232,196,.16);
@@ -67,10 +77,12 @@ body.cover-page .bg::before {
   background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(226,206,170,.07) 33px 34px);
   pointer-events: none;
 }
+/* 罫は 34px ごとに引いてある。本文の行送りと段落の間を同じ 34px に
+   そろえて、全部を一つの格子に乗せる。ずれると紙ではなく印刷ミスに見える。 */
 .letter p {
   position: relative;
-  margin: 0 0 1.35em;
-  font-size: 15px; line-height: 2.26; letter-spacing: .07em;
+  margin: 0 0 34px;
+  font-size: 15px; line-height: 34px; letter-spacing: .07em;
   color: #e6dcc9;
   text-shadow: 0 1px 8px rgba(0,0,0,.5);
   opacity: 0;
@@ -85,11 +97,11 @@ body.cover-page .bg::before {
 /* 手紙のなかの手紙。一段下げて、縦の罫で囲う */
 .letter__quote {
   position: relative;
-  margin: 0 0 1.35em 10px;
+  margin: 0 0 34px 10px;
   padding-left: 14px;
   border-left: 1px solid rgba(226,196,148,.32);
 }
-.letter__quote p { color: var(--amber-200); font-size: 14.5px; }
+.letter__quote p { color: var(--amber-200); font-size: 14.5px; line-height: 34px; margin-bottom: 34px; }
 
 .letter__seal {
   position: absolute; right: 20px; top: -15px;
@@ -135,8 +147,17 @@ body.cover-page .bg::before {
   color: var(--snow-200);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.lock__state { display: block; font-size: 11px; letter-spacing: .24em; color: var(--snow-500); font-family: var(--font-latin); }
-.lock__mark { width: 46px; flex: none; display: grid; place-items: center; }
+.lock__state { display: block; font-size: 12.5px; letter-spacing: .1em; color: var(--snow-400); }
+.lock__mark { width: 46px; flex: none; display: grid; place-items: center; position: relative; }
+/* 行き先があることを示す山形。錠前の印だけだと「閉まっている＝
+   まだ触れない」に見えて、押していいものだと分からない。 */
+.lock::after {
+  content: "›";
+  font-family: var(--font-latin); font-size: 20px; line-height: 1;
+  color: var(--snow-500);
+  margin-left: 2px;
+}
+.lock:hover::after { color: var(--amber-300); }
 .lock__mark svg { width: 42px; color: rgba(140,166,192,.4); }
 
 /* 解けた錠前は真鍮の色をまとい、刻印が読めるようになる */
@@ -194,7 +215,7 @@ body.cover-page .bg::before {
 
 /* 図の中で使う小物（謎データから呼ぶ） --------------------------------- */
 .fig { display: grid; gap: 12px; justify-items: center; }
-.fig-note { font-size: 12px; letter-spacing: .12em; color: var(--snow-500); text-align: center; line-height: 1.9; }
+.fig-note { font-size: 14px; letter-spacing: .08em; color: var(--snow-300); text-align: center; line-height: 1.95; }
 
 /* 札（名札・落とし物など） */
 .fig-cards { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -242,25 +263,33 @@ body.cover-page .bg::before {
 .fig-code small { display: block; font-size: 10px; color: var(--snow-500); letter-spacing: .18em; }
 
 /* 漢字の合体 */
-.fig-kanji { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+/* 一つの式は必ず一行に収める。折り返すと、答えの「？」だけが
+   次の行に落ちて、上の式のものか下の式のものか分からなくなる。 */
+.fig-kanji {
+  display: flex; align-items: center; gap: 6px;
+  flex-wrap: nowrap; justify-content: center;
+}
 .fig-kanji__part {
-  width: 58px; height: 58px; display: grid; place-items: center;
-  font-family: var(--font-title); font-size: 30px; color: var(--snow-100);
+  width: 48px; height: 48px; flex: none;
+  display: grid; place-items: center;
+  font-family: var(--font-title); font-size: 26px; color: var(--snow-100);
   border: 1px dashed rgba(186,210,234,.34); border-radius: 2px;
 }
-.fig-kanji__op { font-family: var(--font-latin); font-size: 20px; color: var(--snow-500); }
+.fig-kanji__op { font-family: var(--font-latin); font-size: 17px; color: var(--snow-400); flex: none; }
 .fig-kanji__out {
-  width: 58px; height: 58px; display: grid; place-items: center;
-  font-size: 26px; color: var(--amber-300);
+  width: 48px; height: 48px; flex: none;
+  display: grid; place-items: center;
+  font-size: 24px; color: var(--amber-300);
   border: 1px solid rgba(240,190,130,.4); border-radius: 2px;
   background: rgba(240,178,115,.07);
 }
 
 /* しりとりの輪 */
 .fig-chain { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.fig-chain__row { display: flex; align-items: center; gap: 8px; }
+.fig-chain__row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
 .fig-chain__word {
   padding: 7px 13px;
+  white-space: nowrap; flex: none;
   font-family: var(--font-title); font-size: 15px; letter-spacing: .1em;
   color: var(--snow-100);
   border: 1px solid rgba(186,210,234,.24); border-radius: 999px;
@@ -335,18 +364,19 @@ body.cover-page .bg::before {
 .box-final { text-align: center; }
 .box-final__art { width: min(320px, 86vw); margin: 0 auto; }
 .holes {
-  display: flex; justify-content: center; gap: 5px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
   margin: 16px 0 4px;
 }
 .hole {
-  width: 58px; padding: 9px 5px 6px;
+  width: auto; padding: 9px 4px 6px;
   border: 1px solid rgba(186,210,234,.22);
   border-radius: 2px;
   background: linear-gradient(180deg, rgba(30,42,56,.6), rgba(10,16,22,.7));
   transition: border-color .25s ease, box-shadow .3s ease, transform .18s ease;
 }
 .hole svg { width: 100%; color: rgba(150,178,206,.7); }
-.hole__no { font-family: var(--font-latin); font-size: 10px; letter-spacing: .2em; color: var(--snow-600); margin-top: 3px; }
+/* 鍵穴の番号は「大謎で数える」情報なので、飾りの英字より濃く・大きく */
+.hole__no { font-family: var(--font-latin); font-size: 12px; letter-spacing: .1em; color: var(--snow-400); margin-top: 3px; }
 .hole.is-target { border-color: rgba(240,190,130,.6); box-shadow: 0 0 20px rgba(238,176,106,.28); }
 .hole.is-filled {
   border-color: rgba(226,186,124,.5);
@@ -359,9 +389,14 @@ body.cover-page .bg::before {
   animation: rise .5s ease backwards;
 }
 
-.keyring { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+/* 合わせる二組は、同じ格子に並べる。
+   鍵穴が五列・鍵が二段半だと、目が一対一の線を引けない。 */
+.keyring {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+  margin-top: 16px;
+}
 .keycard {
-  width: 132px; padding: 8px 6px 6px;
+  width: auto; padding: 7px 4px 5px;
   border: 1px solid rgba(186,210,234,.2);
   border-radius: 2px;
   background: linear-gradient(180deg, rgba(30,42,56,.55), rgba(10,16,22,.66));
@@ -375,8 +410,15 @@ body.cover-page .bg::before {
   box-shadow: 0 0 26px rgba(238,176,106,.35);
   transform: translateY(-3px);
 }
-.keycard.is-used { opacity: .2; pointer-events: none; }
-.keycard__label { font-family: var(--font-latin); font-size: 10px; letter-spacing: .2em; color: var(--snow-500); }
+.keycard.is-used { opacity: .18; pointer-events: none; }
+/* 五列に並べると、鍵の柄に彫った字は数 px になって読めない。
+   刻印は札の下に、読める大きさで出す（絵のほうは形を見くらべるための姿）。 */
+.keycard__label {
+  font-family: var(--font-title); font-size: 18px; letter-spacing: 0;
+  color: var(--amber-200); text-align: center; line-height: 1.4;
+  text-shadow: 0 0 12px rgba(240,180,110,.45);
+}
+.keycard.is-used .keycard__label { color: var(--snow-500); text-shadow: none; }
 
 /* =======================================================================
    VI. 結び
@@ -503,7 +545,7 @@ body.cover-page .bg::before {
 }
 .sheet__title { flex: 1; }
 .sheet__close {
-  width: 32px; height: 32px; flex: none;
+  width: 40px; height: 40px; flex: none;
   display: grid; place-items: center;
   border: 1px solid rgba(150,176,202,.22); border-radius: 50%;
   color: var(--snow-400);
@@ -525,6 +567,27 @@ body.cover-page .bg::before {
   }
 }
 
+/* 板の中に連れてきた問題の図。閉じて見に戻らなくて済むように。 */
+.answer__figure {
+  margin: 0 0 16px;
+  border: 1px solid rgba(170,198,226,.16);
+  border-radius: 2px;
+  background: rgba(10,16,23,.5);
+}
+.answer__figure > summary {
+  list-style: none; cursor: pointer;
+  padding: 9px 12px;
+  font-size: 12.5px; letter-spacing: .12em; color: var(--snow-400);
+}
+.answer__figure > summary::-webkit-details-marker { display: none; }
+.answer__figure > summary::before { content: "▾ "; color: var(--snow-600); }
+.answer__figure:not([open]) > summary::before { content: "▸ "; }
+.answer__figure > summary:hover { color: var(--snow-100); }
+.answer__figure-body { padding: 4px 10px 14px; }
+/* 板の中では図を一回り小さく。かな盤が画面の外へ押し出されないように。 */
+.answer__figure-body .fig { transform: scale(.88); transform-origin: top center; }
+.answer__figure-body .fig-note { font-size: 12.5px; }
+
 /* 地の画面に置く「呼び出しの札」 */
 .callout-row { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
 .call {
@@ -535,12 +598,25 @@ body.cover-page .bg::before {
   font-size: 14px; letter-spacing: .12em; color: var(--snow-300);
   transition: border-color .25s ease, color .2s ease, background-color .25s ease;
 }
-.call:hover { color: var(--snow-100); border-color: rgba(200,222,244,.45); }
+/* 四辺まとめて塗ると、.call--undo の赤い左罫まで消えてしまう。
+   上・右・下だけを明るくして、左罫は各々の色を残す。 */
+.call:hover {
+  color: var(--snow-100);
+  border-top-color: rgba(200,222,244,.45);
+  border-right-color: rgba(200,222,244,.45);
+  border-bottom-color: rgba(200,222,244,.45);
+}
 .call__note { font-family: var(--font-latin); font-size: 11px; letter-spacing: .18em; color: var(--snow-500); }
 .call--amber { border-color: rgba(240,190,130,.3); color: var(--amber-200); }
 /* 取り返しのつかない戸。並びの中で、ここだけ色を変えて見分けられるようにする */
 .call--undo { border-left: 2px solid var(--ribbon-500); color: #e8bcc6; }
 .call--undo .call__note { color: rgba(194,90,116,.85); }
+/* 取り返しのつかない戸は、近づくほど赤を濃くする */
+.call--undo:hover {
+  color: #f4ccd4;
+  border-left-color: var(--ribbon-400);
+  background: linear-gradient(90deg, rgba(90,26,42,.5), rgba(18,10,14,.5));
+}
 .call--amber .call__note { color: rgba(240,190,130,.75); }
 
 /* 順を追って読ませる箇条（あそびかた） */

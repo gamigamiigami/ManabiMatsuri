@@ -97,7 +97,7 @@ function showReward({ fresh }) {
         ${left > 0
           ? `<a class="btn btn--lamp" data-nav href="home.html">錠前の間へもどる</a>
              <p class="text--soft center" style="margin-top:12px">残り ${left} 本</p>`
-          : `<a class="btn btn--lamp" data-nav href="final.html">五本そろった。箱の前へ</a>
+          : `<a class="btn btn--lamp" data-nav href="final.html">鍵がそろった。箱の前へ</a>
              <a class="btn btn--quiet" data-nav href="home.html" style="margin-top:10px">錠前の間へもどる</a>`}
       </div>
     </div>`;
@@ -105,6 +105,11 @@ function showReward({ fresh }) {
   if (fresh) {
     chime();
     sparkle(rewardEl.querySelector(".reward__key"));
+    // 音を切っている人・読み上げの人にも「開いた」を届ける。
+    // あわせて、次に押す戸へ焦点を移す（いまは body に落ちていた）。
+    rewardEl.setAttribute("role", "status");
+    const next = rewardEl.querySelector("[data-nav]");
+    if (next) next.focus({ preventScroll: true });
   }
 }
 
@@ -113,17 +118,24 @@ if (store.isSolved(p.id)) {
 } else {
   footEl.textContent = "Locked";
   gateEl.innerHTML = `<button type="button" class="btn btn--lamp" data-answer>こたえる</button>`;
+
+  // 打ちかけは画面側で預かる。板を閉じて図を見に戻っても消えないように。
+  let draft = "";
+
   gateEl.addEventListener("click", (e) => {
     if (!e.target.closest("[data-answer]")) return;
     openAnswerSheet({
       title: `錠前 ${p.no}`,
       lead: `${p.length}文字`,
+      figure: p.figure,
       length: p.length,
       submitLabel: "錠をまわす",
+      initial: draft,
+      onChange: (v) => { draft = v; },
       check: (v) => store.check(v, p),
       onMiss: () => { store.addMiss(); thud(); },
-      missText: "錠は動かない。字の並びを、もう一度だけ見直してみる。",
-      onHit: () => { store.solve(p.id); showReward({ fresh: true }); },
+      missText: "錠は動かない。字の並びを、もう一度見なおしてみよう。何度でも試せる。",
+      onHit: () => { draft = ""; store.solve(p.id); showReward({ fresh: true }); },
     });
   });
 }

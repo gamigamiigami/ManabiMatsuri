@@ -150,6 +150,41 @@ for (const p of PUZZLES) {
   }
 }
 
+// --- 打ちかけが消えないか（板を閉じて図を見に戻る） -------------------
+// ここまでで全部解けているので、三番だけ未解答に戻してから試す
+await page.evaluate(() => {
+  const k = "yuki.progress.v1";
+  const s = JSON.parse(localStorage.getItem(k) || "{}");
+  if (s.solved) delete s.solved.III;
+  localStorage.setItem(k, JSON.stringify(s));
+});
+await page.goto(`${BASE}/puzzle.html?q=III`, { waitUntil: "networkidle" });
+await page.click("[data-answer]");
+await page.waitForTimeout(350);
+await page.click('.pad__key:has-text("あ")');           // あ行
+await page.waitForTimeout(150);
+await page.click('.pad__grid .pad__key >> nth=0');      // あ
+await page.waitForTimeout(150);
+if (!(await page.locator(".answer__figure").count())) problems.push("答えの板に問題の図が出ない");
+await shutSheet();
+await page.click("[data-answer]");
+await page.waitForTimeout(350);
+const kept = await page.locator(".cell").first().textContent();
+if (kept !== "あ") problems.push(`板を閉じると打ちかけが消える（一字目が "${kept}"）`);
+await shutSheet();
+
+// --- 板を開いている間、裏のボタンへ焦点が抜けないか -------------------
+await page.click("[data-answer]");
+await page.waitForTimeout(350);
+let escaped = false;
+for (let i = 0; i < 40; i++) {
+  await page.keyboard.press("Tab");
+  const inside = await page.evaluate(() => !!document.activeElement.closest(".sheet-veil"));
+  if (!inside) { escaped = true; break; }
+}
+if (escaped) problems.push("板を開いている間に、焦点が裏側へ抜ける");
+await shutSheet();
+
 // --- ヒント（札 → 板 → 一段ずつ） -------------------------------------
 await page.goto(`${BASE}/puzzle.html?q=II`, { waitUntil: "networkidle" });
 await page.click("[data-open-hints]");
@@ -160,6 +195,45 @@ if ((await page.locator(".hint-open").count()) !== 1) problems.push("ヒント�
 await page.screenshot({ path: `${OUT}/4a-hint.png` });
 note("写真 4a-hint.png");
 await shutSheet();
+
+// 三番を解いた状態に戻す
+await page.evaluate(() => {
+  const k = "yuki.progress.v1";
+  const s = JSON.parse(localStorage.getItem(k) || "{}");
+  s.solved = s.solved || {}; s.solved.III = Date.now();
+  localStorage.setItem(k, JSON.stringify(s));
+});
+
+// --- 箱の灯りは「どの錠前を開けたか」の位置で点くか -------------------
+await page.evaluate(() => {
+  const k = "yuki.progress.v1";
+  const s = JSON.parse(localStorage.getItem(k));
+  s.solved = { II: Date.now(), III: Date.now() };     // 二番と三番だけ
+  localStorage.setItem(k, JSON.stringify(s));
+});
+await page.goto(`${BASE}/home.html`, { waitUntil: "networkidle" });
+await shutSheet();
+// 左から何番目の灯がともっているかを数える（二番・三番なら [1,2] のはず）
+const litIndexes = await page.evaluate(() => {
+  const groups = [...document.querySelectorAll("#box g[transform^='translate']")]
+    .map((g) => ({
+      x: parseFloat(g.getAttribute("transform").match(/translate\(([-\d.]+)/)[1]),
+      lit: !!g.querySelector("circle[stroke='#e7c98a']"),
+    }))
+    .sort((a, b) => a.x - b.x);
+  return groups.map((g, i) => (g.lit ? i : -1)).filter((i) => i >= 0);
+});
+if (litIndexes.join() !== "1,2") {
+  problems.push(`箱の灯りの位置が合わない（二番・三番を解いたのに [${litIndexes}] が点いている）`);
+}
+
+// 元に戻す
+await page.evaluate(() => {
+  const k = "yuki.progress.v1";
+  const s = JSON.parse(localStorage.getItem(k));
+  ["I","II","III","IV","V"].forEach((id) => { s.solved[id] = Date.now(); });
+  localStorage.setItem(k, JSON.stringify(s));
+});
 
 // --- 大謎 -------------------------------------------------------------
 await page.goto(`${BASE}/final.html`, { waitUntil: "networkidle" });
@@ -206,6 +280,11 @@ await shot("9-clear");
 // --- 戻ってきたときの表紙 ---------------------------------------------
 await page.goto(`${BASE}/index.html`, { waitUntil: "networkidle" });
 await shot("10-cover-cleared");
+
+// --- 共用端末：記録があるときは「はじめから」が同じ格で出ているか ------
+if (!(await page.locator("[data-fresh]").count())) {
+  problems.push("記録が残っているのに、表紙に「はじめから」が無い");
+}
 
 // --- 表紙の「そのほか」（音・読み直し・記録の始末） --------------------
 await page.click("[data-more]");
