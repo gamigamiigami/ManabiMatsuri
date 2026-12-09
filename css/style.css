@@ -853,6 +853,38 @@ dialog.announce-modal::backdrop {
   margin: 0 0 22px;
 }
 .announce-modal-btn { width: auto; padding: 10px 32px; margin: 0; }
+
+.puzzle-sheet-viewer {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100% - 1rem), 31rem);
+  max-width: none;
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0 0.75rem 0.75rem;
+  border: 1px solid var(--gold-deep);
+  border-radius: 1rem;
+  background: #20160f;
+  color: var(--gold);
+}
+.puzzle-sheet-viewer::backdrop { background: rgba(6, 4, 14, 0.88); }
+.puzzle-sheet-heading {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: inherit;
+}
+.puzzle-sheet-heading h2 { margin: 0; font-size: 1.1rem; }
+.puzzle-sheet-heading .btn { white-space: nowrap; }
+.puzzle-sheet-viewer img { display: block; width: 100%; height: auto; }
+
 @keyframes announceFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

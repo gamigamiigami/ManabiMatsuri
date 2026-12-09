@@ -85,23 +85,36 @@
     <button type="button" class="btn gold announce-modal-btn" id="announceCloseBtn">わかった！</button>
   </dialog>
 
+  <dialog class="puzzle-sheet-viewer" id="puzzleSheetViewer" aria-labelledby="puzzleSheetTitle">
+    <div class="puzzle-sheet-heading">
+      <h2 id="puzzleSheetTitle">力試しの謎解きシート</h2>
+      <form method="dialog">
+        <button class="btn ghost small" type="submit" autofocus>閉じる</button>
+      </form>
+    </div>
+    <img id="puzzleSheetImage" alt="力試しの謎解きシート。①と②の問題" hidden>
+    <p class="note center" id="puzzleSheetError" role="status" hidden>シートを読み込めませんでした。閉じてからもう一度開いてください。</p>
+  </dialog>
+
   <!-- Xからのメッセージ（QRから来た未登録ユーザー。skip=1 のとき表示） -->
   <section id="kozoMessage" class="card" hidden>
     <h2>✉ Xからの挑戦</h2>
     <div class="letter" id="kozoLetter" data-decor="preset:letterKozo"></div>
     <button class="btn gold" id="kozoStartBtn" style="margin-top:16px;">→ 謎に挑戦する</button>
+    <button class="btn ghost small" type="button" data-puzzle-sheet aria-haspopup="dialog" aria-controls="puzzleSheetViewer">力試しの謎解きシートを見る</button>
   </section>
 
   <!-- 小謎の答え入力 -->
   <section id="kozoPuzzle" class="card" hidden>
     <h2>✉ Xへの回答</h2>
-    <p style="font-size:0.92rem;">謎解きシートの答えを入力して、Xに送信しろ。</p>
+    <p style="font-size:0.92rem;">力試しの謎解きシートの答えを入力して、Xに送信しろ。</p>
     <label class="field">① の答え</label>
     <input type="text" id="kozoAns1" maxlength="10" placeholder="答えを入力" autocomplete="off">
     <label class="field">② の答え</label>
     <input type="text" id="kozoAns2" maxlength="10" placeholder="答えを入力" autocomplete="off">
     <button class="btn gold" id="kozoSubmitBtn" style="margin-top:16px;">→ Xに答えを送る</button>
     <div class="feedback" id="kozoFeedback"></div>
+    <button class="btn ghost small" type="button" data-puzzle-sheet aria-haspopup="dialog" aria-controls="puzzleSheetViewer">力試しの謎解きシートを見る</button>
   </section>
 
   <!-- 小謎クリア後：5つの鍵メッセージ＋最初の在り処謎 -->
@@ -254,10 +267,10 @@
       <button class="btn ghost small" id="manualBtn">この番号の謎をひらく</button>
     </div>
 
-    <!-- プロローグの読みかえし（手紙演出をもう一度見られる） -->
     <div class="card">
-      <h2>✉ Xからの手紙</h2>
+      <h2>手紙と謎解きシート</h2>
       <a class="btn ghost small" href="letter.html?replay=1&home=1">手紙を読みかえす</a>
+      <button class="btn ghost small" type="button" data-puzzle-sheet aria-haspopup="dialog" aria-controls="puzzleSheetViewer">力試しの謎解きシートを見る</button>
     </div>
 
     <div class="card" id="howtoCard">
@@ -303,6 +316,25 @@
 <script src="js/gimmicks.js"></script>
 <script>
 (function () {
+  const puzzleSheetViewer = document.getElementById("puzzleSheetViewer");
+  const puzzleSheetImage = document.getElementById("puzzleSheetImage");
+  const puzzleSheetError = document.getElementById("puzzleSheetError");
+  puzzleSheetImage.addEventListener("load", () => {
+    puzzleSheetImage.hidden = false;
+  });
+  puzzleSheetImage.addEventListener("error", () => {
+    puzzleSheetImage.hidden = true;
+    puzzleSheetError.hidden = false;
+    puzzleSheetImage.removeAttribute("src");
+  });
+  document.querySelectorAll("[data-puzzle-sheet]").forEach(button => {
+    button.addEventListener("click", () => {
+      puzzleSheetError.hidden = true;
+      puzzleSheetViewer.showModal();
+      if (!puzzleSheetImage.hasAttribute("src")) puzzleSheetImage.src = "images/trial-puzzle-sheet.png";
+    });
+  });
+
   const params = new URLSearchParams(location.search);
   const next = params.get("next");   // 登録後に向かうポイント番号（QR経由で未登録だった場合）
   const start = params.get("start"); // 登録後に向かうスタートQR画面（小謎クリア後のQR経由）
